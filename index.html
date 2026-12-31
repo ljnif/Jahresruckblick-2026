@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>Spiel mit</title>
+<meta name="claude:search" content="Ein Jahresrückblick als Partyspiel auf einer Weltkarte. Zwei bis zwölf Leute spielen an einem Bildschirm, reisen mit Auto und Zug von Station zu Station, setzen Pins, beantworten Quizfragen und spielen Minispiele um Punkte bis zur Siegerehrung. Mit Editor für eigene Stationen und Fotos. Türkisfarbenes Meer, blassgelbes Land, bunte Koffer als Spielfiguren. Auch: Geo-Quiz, Reisequiz, Silvesterspiel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--meer:#27aeb0;--tief:#168a90;--land:#fff0c2;--ink:#38123a;--pink:#ff4f74;--weiss:#fffdf6;--rand:#e5d5ab}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--meer);color:var(--ink);font:500 clamp(16px,1.15vw,22px)/1.45 Nunito,system-ui,sans-serif;overflow:hidden;color-scheme:light}
+h1,h2,h3,.dick{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,4.6vw,84px)}h2{font-size:clamp(27px,2.5vw,46px)}h3{font-size:1.3em}
+p{margin:.5em 0}
+[hidden]{display:none!important}
+#karte{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+button,.knopf{font:900 1em Nunito,sans-serif;color:var(--ink);background:var(--land);border:0;border-radius:12px;min-height:46px;padding:.5em 1.1em;cursor:pointer;box-shadow:0 4px 0 #0003}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
+button.los{background:var(--pink);color:#2a0615;font-size:1.15em;width:100%;min-height:58px}
+button.still{background:none;box-shadow:none;color:inherit;text-decoration:underline;text-underline-offset:3px;padding-inline:.4em}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--ink)}
+input,select,textarea{font:700 max(16px,1em) Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--rand);border-radius:10px;padding:.5em .7em;width:100%;min-height:46px}
+/* Tafel */
+#tafel{position:fixed;right:0;top:0;bottom:0;width:clamp(340px,36vw,760px);background:var(--ink);color:var(--weiss);padding:clamp(18px,2.4vw,44px);overflow:auto;display:flex;flex-direction:column;gap:clamp(10px,1.1vw,20px)}
+#tafel>.unten{margin-top:auto;display:grid;gap:8px;padding-top:8px}
+#tafel.weg{display:none}#tafel{--griff:#d9bfa8}
+body:has(#losgehts) #zoom{bottom:auto;top:12px}
+#tafel.gross{width:100%;background:var(--ink);align-items:center;justify-content:center;text-align:center}
+#tafel.gross>*{width:min(100%,900px)}#tafel.gross>.unten{margin-top:0;width:min(100%,460px)}
+#tafel.gross>.koffer{width:clamp(70px,8vw,130px)}
+.ort{color:var(--land);font-weight:900}
+.text{white-space:pre-line;font-size:1.1em;max-width:62ch}
+.foto{width:100%;max-height:46vh;object-fit:contain;border-radius:8px;border:8px solid #fff;background:#fff;align-self:center;width:auto;max-width:100%}
+.klein{font-size:max(14px,.85em);opacity:.85}
+.koffer{display:block;overflow:visible}
+/* Spieler */
+#namen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#namen div{display:flex;align-items:center;gap:6px;position:relative}
+#namen svg{width:34px;flex:none}
+#namen button{position:absolute;right:0;min-height:44px;width:40px;padding:0;background:none;box-shadow:none}
+#namen input{padding-right:40px}
+#parade{position:fixed;left:3vw;bottom:0;width:calc(64vw - 6vw);max-width:calc(100vw - 340px - 6vw);display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#parade svg{flex:0 1 150px;margin:0 -.4%}
+#leiste{position:fixed;left:12px;top:12px;right:calc(clamp(340px,36vw,760px) + 12px);display:flex;flex-wrap:wrap;gap:6px}
+#leiste button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;background:var(--weiss)}
+#leiste button.dran{background:var(--pink)}
+#leiste svg{width:24px}
+#zoom{position:fixed;z-index:1;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+#zoom button{min-width:46px;background:var(--weiss)}
+/* Aufgaben */
+.wahl{display:grid;gap:10px}
+.wahl div{display:flex;align-items:center;gap:14px;background:var(--land);color:var(--ink);border-radius:12px;padding:.6em .8em;font-weight:900;font-size:1.15em}
+.wahl b{font:400 1.5em "Lilita One";width:1.1em;text-align:center}
+.wahl .richtig{background:var(--pink)}.wahl .falsch{opacity:.35}
+.wer{display:flex;flex-wrap:wrap;gap:8px}
+.wer button{display:flex;gap:8px;align-items:center;background:#fff2;color:inherit}
+.wer button svg{width:24px}.wer button[aria-pressed=true]{background:var(--pink);color:#2a0615}
+.zahlen{display:grid;gap:8px}.zahlen label{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,9em);gap:10px;align-items:center;font-weight:900}
+.rang{display:grid;gap:7px;list-style:none;margin:0;padding:0;text-align:left}
+.rang li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-weight:900}
+.rang li>svg{width:30px;grid-row:1/3}.rang .balken{grid-column:2/4;height:12px;border-radius:6px;background:#fff2;overflow:hidden}
+.rang .balken i{display:block;height:100%;border-radius:6px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.rang.ohne li>svg{grid-row:auto}
+.plus{background:var(--pink);color:#2a0615;border-radius:8px;padding:0 .5em;margin-left:.5em}
+.uhr{font:400 clamp(80px,17vw,280px)/1 "Lilita One";font-variant-numeric:tabular-nums;color:var(--land)}
+.buehne{display:block;width:100%;border-radius:18px;background:#7fd3d6}
+button.taste{background:var(--pink);color:#2a0615;font:400 clamp(28px,4vw,60px) "Lilita One";min-height:clamp(100px,18vh,190px);width:100%;touch-action:none;user-select:none}
+/* Missionen: Stadtplan, Pin und Auftragskarte */
+#szene{position:fixed;inset:0;width:100%;height:100%;display:none;background:#a9b4d6}
+body.mission #szene{display:block}
+#tafel.mission{inset:auto;left:50%;top:50%;translate:-50% -50%;width:min(94vw,1000px);max-height:88%;border-radius:4px;background:#23284af7;border-top:5px solid #ff7fb0;color:#fff;font-family:Barlow,Nunito,sans-serif;box-shadow:0 10px 40px #11143480;padding:clamp(16px,2vw,34px);justify-content:safe center}
+#tafel.mission h1,#tafel.mission h2,#tafel.mission h3,#tafel.mission .taste{font-family:"Barlow Condensed",Nunito,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+#tafel.mission h1{font-size:clamp(32px,4vw,68px)}
+#tafel.mission button{border-radius:4px;background:#ff9cc2;color:#23284a}
+#tafel.auftrag{align-items:stretch;text-align:left}#tafel.auftrag>*,#tafel.auftrag>.unten{width:100%}
+.akopf{display:flex;align-items:center;gap:clamp(12px,1.4vw,24px)}.akopf>b{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;background:#ff9cc2;color:#23284a;font:700 clamp(32px,4vw,68px)/1 "Barlow Condensed",sans-serif}
+.azeile{font-size:clamp(18px,1.9vw,34px);margin:0;white-space:pre-line}.azeile svg,.herzen svg{width:1.05em;height:1em;vertical-align:-.12em;fill:#ff5f9e}
+.herzen{font-size:clamp(17px,1.5vw,28px);display:flex;gap:.3em;align-items:center;font-weight:600}.herzen svg{width:1.4em;height:1.3em}.herzen .leer{fill:none;stroke:#8d94c4;stroke-width:3}.herzen .neu{animation:neu .5s 3}@keyframes neu{50%{transform:scale(1.6)}}
+#stift{display:none;position:fixed;width:clamp(120px,12vw,210px);left:5vw;top:50%;translate:0 -50%}
+body.auftrag #stift{display:block}#stift .ring{transform-origin:100px 100px;animation:dreh 4s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
+@media(min-width:761px){#tafel.auftrag{left:calc(7vw + clamp(120px,12vw,210px));translate:0 -50%;width:min(64vw,1000px)}#tafel.auftrag:has(>.foto){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(18px,2vw,36px);align-content:center;align-items:center;width:min(78vw,1300px)}#tafel.auftrag>.foto{grid-column:1;grid-row:1/span 5}#tafel.auftrag:has(>.foto)>:not(.foto){grid-column:2}}
+#tafel.auftrag>.foto{width:auto;max-width:30vw;max-height:56vh;border:5px solid #fff;border-radius:4px;justify-self:start}@media(max-width:760px){#tafel.auftrag>.foto{max-width:100%;max-height:28vh}}
+@media(max-width:760px){#tafel.mission{border-radius:4px;right:auto}#stift{left:50%;top:5%;translate:-50% 0}#tafel.gross.mission{top:50%;bottom:auto;max-height:92%;border-radius:4px}#tafel.gross.auftrag{top:58%;max-height:70%}}
+#beet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#beet button{height:clamp(84px,17vh,170px);padding:4px;background:#5a2c4d;box-shadow:inset 0 -8px 0 #38123a66;touch-action:none}#beet svg{height:100%;width:100%;pointer-events:none}
+#beet button.treffer{background:#8ed081}#beet button.daneben{background:#e63950}
+.blitz{animation:blitz .5s}@keyframes blitz{0%{background:#fff}}
+/* Ende */
+.podest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;text-align:center}
+.podest svg{width:min(70%,120px);margin:auto}.podest b{display:block;overflow-wrap:anywhere}
+.podest i{display:block;font:400 2.2em/1 "Lilita One";padding-top:.35em;background:var(--land);color:var(--ink);border-radius:8px 8px 0 0}
+.zahl{display:flex;flex-wrap:wrap;gap:6px 26px}.zahl b{font:400 1.8em/1 "Lilita One";color:var(--land)}
+#konfetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#konfetti i{position:absolute;top:-20px;width:12px;height:18px;animation:fall 4s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(900deg)}}
+/* Handy-Modus */
+.qr{background:#fff;border-radius:14px;padding:14px;width:min(100%,46vh);align-self:center}.qr svg{display:block;width:100%;height:auto}
+#da span{display:flex;gap:8px;align-items:center;background:#fff2;border-radius:10px;padding:5px 12px 5px 6px;font-weight:900}#da span.ja{background:var(--pink);color:#2a0615}#da svg{width:24px}
+.wahl button{display:flex;align-items:center;gap:14px;text-align:left;font-size:1.15em;min-height:64px}
+.unwahl{font-weight:900;font-size:.85em;margin-left:auto;text-align:right}
+body.handy #leiste,body.handy #voll,body.handy #menu,body.handy #parade{display:none}body.handy:not(:has(#tafel.pin)) #zoom{display:none}
+body.handy{user-select:none;-webkit-user-select:none}body.handy .buehne{min-height:34vh}
+/* Editor */
+#ed{position:fixed;inset:0;background:var(--land);overflow:auto;padding:clamp(16px,3vw,44px)}
+#ed>*{max-width:1240px;margin-inline:auto}
+.kopf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.kopf button,#liste+button,.reihe button{background:var(--weiss)}
+.zwei{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(16px,3vw,44px);margin-top:22px!important;align-items:start}
+#liste{display:grid;gap:6px;margin-bottom:12px}
+#liste button{text-align:left;background:none;box-shadow:none;border-radius:8px;display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:0 10px;border-bottom:2px solid var(--rand)}
+#liste button[aria-current=true]{background:var(--meer)}
+#liste small{grid-column:2;font-weight:700}
+form{display:grid;gap:14px;background:var(--weiss);border-radius:16px;padding:clamp(14px,2vw,28px)}
+form label,.feld{display:grid;gap:4px;font-weight:900}
+.paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.antwort{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center}
+.antwort input[type=radio]{width:24px;min-height:24px;accent-color:var(--pink)}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+form .los{width:auto;background:var(--pink)!important}
+#treffer{display:grid;gap:2px}#treffer button{text-align:left;background:var(--land);box-shadow:none;border-radius:6px}
+#vorschau{max-width:220px;border:6px solid #fff;outline:2px solid var(--rand)}
+#hinweis{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);width:max-content;font-weight:700}
+#setzen{position:fixed;left:50%;top:16px;translate:-50% 0;background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;display:flex;gap:14px;align-items:center;font-weight:900;width:max-content;max-width:calc(100% - 24px)}
+dialog{border:0;border-radius:18px;background:var(--weiss);color:var(--ink);padding:24px;width:min(420px,calc(100% - 32px))}dialog::backdrop{background:#38123aaa}
+@media(max-width:760px){
+ #tafel{left:0;width:auto;top:auto;max-height:64%;border-radius:20px 20px 0 0}
+ #tafel.gross{top:0;max-height:none;border-radius:0}
+ #tafel.pin{max-height:40%}
+ #leiste{right:12px;flex-wrap:nowrap;overflow-x:auto}#leiste button{flex:none}
+ #zoom{top:70px;bottom:auto}#parade{display:none}.foto{max-height:28vh}
+ .zwei{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<canvas id="karte" aria-label="Weltkarte mit den Stationen des Jahres"></canvas>
+<div id="parade" aria-hidden="true"></div>
+<svg id="szene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div id="stift" aria-hidden="true"></div>
+<div id="leiste" hidden></div>
+<div id="zoom">
+ <button id="zplus" aria-label="Näher">+</button><button id="zminus" aria-label="Weiter weg">−</button>
+ <button id="voll">Vollbild</button><button id="ton" aria-pressed="true">Ton an</button><button id="menu" hidden>Menü</button>
+</div>
+<main id="tafel"><p>Die Karte wird geladen …</p></main>
+<section id="ed" hidden></section>
+<div id="setzen" hidden><span>Tippe auf den Ort. Ziehen verschiebt die Karte.</span><button id="setzok">Fertig</button></div>
+<div id="hinweis" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="konfetti"></div>
+<script src="libs.js"></script><script>window.JAHR={"oeffentlich":true,"person":"Jemand","broker":["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/mqtt"]}</script><script>
+{
+/* Eine Station (db: stationen/<id>):
+ {datum:"2026-03-14", ort, lat, lon, titel, text, foto:<asset-id>|"", typ:<Schlüssel aus TYP>, wann:"April" (ersetzt das Datum in der Anzeige), mit:"auto|zug" (Anreise mit Fahrt) oder "direkt" (Karte springt hin),
+  frage (bei Minispielen: eigener Spielname), antworten:[2-4 Texte], richtig:<Index>, zahl:<Schätzlösung>, einheit, mehr:[weitere Fragen {typ:"quiz|schaetzen", frage, antworten, richtig, zahl, einheit}]}
+ ablauf:"raffer" (fährt nur kurz vorbei, zeigt kurz) | "aus" (kommt nicht vor) | leer (mit Aufgabe)
+ db: einstellungen/spiel {titel} */
+const BEISPIEL=[
+{id:'b1',datum:'2026-01-17',ort:'Davos',lat:46.8,lon:9.84,titel:'Ein Wochenende im Schnee',text:'Neue Ski, alter Übermut. Am Sonntag taten mir Muskeln weh, von denen ich vorher nichts wusste.',typ:'schaetzen',frage:'Wie oft bin ich am ersten Skitag gestürzt?',zahl:17,einheit:'Stürze'},
+{id:'b2',datum:'2026-03-14',ort:'Wien',lat:48.21,lon:16.37,titel:'Drei Stück Sachertorte',text:'Eigentlich wollte ich ins Museum. Dann kam ein Kaffeehaus dazwischen, danach noch eins und noch eins.',typ:'karte',frage:'In dieser Stadt habe ich an einem Tag drei Stück Sachertorte gegessen. Wo war ich?'},
+{id:'b4',datum:'2026-06-20',ort:'Zürich',lat:47.37,lon:8.55,titel:'Baden im Letten',text:'Der heisseste Tag des Sommers. Die Limmat war herrlich, nur mein Hausschlüssel schwamm nicht mit zurück.',typ:'quiz',frage:'Was habe ich beim Schwimmen in der Limmat verloren?',antworten:['Meine Sonnenbrille','Mein Handy','Meinen Hausschlüssel','Meine Würde'],richtig:2},
+{id:'b6',datum:'2026-10-03',ort:'Neapel',lat:40.85,lon:14.27,titel:'Die beste Pizza des Jahres',text:'Kurz in den Ofen, noch kürzer auf dem Teller. Beim Pizzabacken zählt jede Sekunde, bei euch jetzt auch.',typ:'stoppuhr'},
+{id:'b8',datum:'2026-12-24',ort:'Bern',lat:46.95,lon:7.45,titel:'Wieder zu Hause',text:'Koffer aus, Füsse hoch. Beim Aufräumen des Handys habe ich gemerkt, wie viel in diesem Jahr passiert ist.',typ:'schaetzen',frage:'Wie viele Fotos habe ich dieses Jahr gemacht?',zahl:4812,einheit:'Fotos'}];
+const TYP={karte:'Wo war das? Pin setzen',quiz:'Quizfrage',schaetzen:'Schätzfrage',stoppuhr:'Minispiel Stoppuhr: Zeit treffen',vollgas:'Minispiel Vollgas: schnell tippen',parken:'Minispiel Pannenstreifen: Auto stoppen',blitzer:'Minispiel Blitzer: rechtzeitig bremsen',achterbahn:'Minispiel Achterbahn: Foto auslösen',jaeten:'Minispiel Jäten: Goldruten antippen',nuesse:'Minispiel Samichlaus: Sack füllen',einschenken:'Mission: Einschenken',billard:'Mission: Billard',herzen:'Mission: Herzen treffen',keine:'Nur erzählen'};
+const FARBEN=['#ff8a3c','#7b5cf0','#ffd23f','#3fa34d','#e63950','#3b7ddd','#f49ac2','#b5e048','#a86a3d','#dfe6ea','#12c2a9','#c73fb8'];
+const DUNKEL=new Set(['#7b5cf0','#3b7ddd','#a86a3d','#3fa34d','#e63950','#c73fb8']);
+const $=s=>document.querySelector(s),T=$('#tafel'),ED=$('#ed'),DLG=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const zahl=n=>Number(n).toLocaleString('de-CH',{maximumFractionDigits:2});
+const MON='Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ');
+const tag=d=>{const [,m,t]=(d||'').split('-').map(Number);return m?t+'. '+MON[m-1]:''};
+const wann=s=>s.wann||tag(s.datum);
+const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const koffer=(f,n)=>`<svg class="koffer" viewBox="0 0 100 118" aria-hidden="true"><path d="M34 26V9q0-5 5-5h22q5 0 5 5v17" fill="none" stroke="var(--griff,#38123a)" stroke-width="7"/><circle cx="24" cy="111" r="7" fill="var(--griff,#38123a)"/><circle cx="76" cy="111" r="7" fill="var(--griff,#38123a)"/><rect x="5" y="22" width="90" height="86" rx="14" fill="${f}"/><path d="M81 22q14 0 14 14v58q0 14-14 14H19q-10 0-13-8 62 8 75-14z" fill="#38123a" opacity=".2"/><path d="M14 38q0-8 9-8h30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><text x="50" y="82" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="46" fill="${DUNKEL.has(f)?'#fff':'#38123a'}">${esc((n||'?').trim()[0]?.toUpperCase())}</text></svg>`;
+
+/* ---------- Ton ---------- */
+let AC,ton=true;
+function piep(f=600,d=.12,t='triangle',v=.15){if(!ton)return;try{AC??=new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch{}}
+const jubel=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(piep,i*130,f,.35));
+
+/* ---------- Karte ---------- */
+const cv=$('#karte'),cx=cv.getContext('2d');
+let W=0,H=0,D=1,schmutz=true,laender=[],alles=null;
+const cam={x:.53,y:.33,z:900};let rand={r:0,b:0},ziel={r:0,b:0};
+const mx=lon=>(lon+180)/360,my=lat=>(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2;
+const ilon=x=>x*360-180,ilat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;
+const mitte=()=>[(W-rand.r)/2,(H-rand.b)/2];
+const px=(x,y)=>{const [a,b]=mitte();return[(x-cam.x)*cam.z+a,(y-cam.y)*cam.z+b]};
+const welt=(X,Y)=>{const [a,b]=mitte();return[(X-a)/cam.z+cam.x,(Y-b)/cam.z+cam.y]};
+/* Stadtkarten (staedte.json): Meter ab Stadtmitte, delta-kodiert */
+let staedte=[],spur=null;
+const ERD=40075016.7,stadtVon=s=>staedte.filter(c=>Math.abs(s.lat-c.lat)*110.574<c.h&&Math.abs(s.lon-c.lon)*111.32*c.k<c.b).sort((a,b)=>km(a,s)-km(b,s))[0];
+function ladeStaedte(o){staedte=Object.values(o).map(c=>{const n={lat:c.lat,lon:c.lon,b:c.b,h:c.h,k:Math.cos(c.lat*Math.PI/180),p:{}};for(const a of ['f','p','s','w','l','z','r3','r2','r1','r0']){const p=n.p[a]=new Path2D();for(const q of c[a]||[]){let x=q[0],y=q[1];p.moveTo(x,y);for(let i=2;i<q.length;i+=2)p.lineTo(x+=q[i],y+=q[i+1]);if('fpsw'.includes(a))p.closePath()}}
+ if(c.x)n.x=c.x.map(([lo,la])=>[mx(lo),my(la)]);return n});schmutz=true}
+function sicht(c,s){if(c.x)return passend(c.x,1.3,.01/360);const w=Math.max(260,W-ziel.r),h=Math.max(200,H-ziel.b),q=Math.max(w/(2*c.b),h/(2*c.h)),E=ERD/1000*c.k,z=q*E,[a,b]=pt(s),x=mx(c.lon),y=my(c.lat),k=(m,v,g)=>Math.max(v-g,Math.min(v+g,m));return{x:k(x,a,.33*w/z),y:k(y,b,.3*h/z),z}}
+const stadtDa=()=>Math.max(0,Math.min(1,Math.log(cam.z/180000)/Math.log(4)));
+function zeichneStadt(al){const [a,b]=mitte();cx.globalAlpha=al;cx.fillStyle='#fff6da';cx.fillRect(0,0,W,H);
+ for(const c of staedte){const q=cam.z/(ERD*c.k),X=(mx(c.lon)-cam.x)*cam.z+a,Y=(my(c.lat)-cam.y)*cam.z+b,rw=c.b*1000*q,rh=c.h*1000*q;if(X+rw<0||X-rw>W||Y+rh<0||Y-rh>H)continue;
+  cx.setTransform(D*q,0,0,-D*q,D*X,D*Y);cx.lineJoin=cx.lineCap='round';const L=(n,f,w,d)=>{cx.strokeStyle=f;cx.lineWidth=w/q;cx.setLineDash(d?d.map(v=>v/q):[]);cx.stroke(c.p[n])},v=Math.max(.7,Math.min(2.2,q*14));
+  for(const [n,f] of [['f','#cfe2a6'],['p','#bfdc92'],['s','#ff9d9f'],['w','#55c0c4']]){cx.fillStyle=f;cx.fill(c.p[n],'evenodd')}
+  L('l','#55c0c4',3*v);L('r3','#e2c98d',1.3*v);L('r2','#d9b96e',3*v);L('r1','#d9a95a',5*v);L('r2','#fffdf6',1.9*v);L('r1','#ffe28a',3.4*v);L('z','#8b6f8e',1.4*v,[6,4]);L('r0','#38123a',6*v);L('r0','#ff8a3c',4.2*v)}
+ cx.setTransform(D,0,0,D,0,0);cx.setLineDash([]);cx.lineCap='butt';cx.font='600 12px Nunito,sans-serif';cx.textAlign='right';cx.fillStyle='#38123a';cx.fillText('© OpenStreetMap, Overture Maps',W-rand.r-12,H-rand.b-12);cx.globalAlpha=1}
+function zeichneSpur(){const n=spur.p.length-1,t=spur.t*n,i=Math.floor(t);cx.lineJoin=cx.lineCap='round';cx.beginPath();for(let j=0;j<=i;j++)cx[j?'lineTo':'moveTo'](...px(...spur.p[j]));cx.strokeStyle='#fffdf6';cx.lineWidth=13;cx.stroke();cx.strokeStyle='#ff4f74';cx.lineWidth=7;cx.stroke();cx.lineCap='butt';
+ const pk=(p,f,r)=>{cx.beginPath();cx.arc(...px(...p),r,0,7);cx.fillStyle=f;cx.fill();cx.strokeStyle='#38123a';cx.lineWidth=4;cx.stroke()};pk(spur.p[0],'#fffdf6',9);if(spur.t<1)pk(spur.p[i],'#ffd23f',12)}
+let routen=[],marken=[],pins=[],flug=null,zielPkt=null,besucht=new Set(),waehlen=null;
+/* Fahrzeuge von oben, Blick nach rechts: [Farbe, Pfad] */
+const FZ={auto:[['#38123a','M-10-9h6v18h-6zM5-9h6v18h-6z'],['#ff4f74','M-16-5Q-16-8-12-8H12Q18-8 18-3V3Q18 8 12 8H-12Q-16 8-16 5Z'],['#fffdf6','M-13-6.5h9v13h-9z'],['#38123a','M4-6Q9-6 9 0Q9 6 4 6L2 5V-5Z'],['#ffd23f','M15-6h2.5v3h-2.5zM15 3h2.5v3h-2.5z']],
+zug:[['#38123a','M-32-2H20V2H-32z'],['#e63950','M-34-6h19v12h-19zM-13-6h19v12h-19zM8-6H18Q27-6 27 0Q27 6 18 6H8Z'],['#fffdf6','M-32-1.5h15v3h-15zM-11-1.5h15v3h-15zM10-1.5h8v3h-8z'],['#38123a','M20-4Q24-3 24 0Q24 3 20 4Z']]};
+for(const k in FZ)FZ[k]=FZ[k].map(([f,d])=>[f,new Path2D(d)]);
+const pt=s=>[mx(s.lon),my(s.lat)];
+const bogen=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],s=dx<0?-1:1;return[(a[0]+b[0])/2+dy*.1*s,(a[1]+b[1])/2-dx*.1*s]};
+const auf=(a,c,b,t)=>{const u=1-t;return[u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]};
+function kurve(a,b,bis=1){const c=bogen(a,b);cx.beginPath();for(let i=0;i<=40*bis;i++){const p=px(...auf(a,c,b,i/40));i?cx.lineTo(...p):cx.moveTo(...p)}}
+function zeichne(){
+ cx.setTransform(D,0,0,D,0,0);cx.fillStyle='#27aeb0';cx.fillRect(0,0,W,H);
+ const [a,b]=mitte();
+ cx.strokeStyle='#ffffff30';cx.lineWidth=1;cx.beginPath();
+ const g=cam.z>4000?5:15;
+ for(let l=-180;l<=180;l+=g){const X=px(mx(l),0)[0];if(X>0&&X<W){cx.moveTo(X,0);cx.lineTo(X,H)}}
+ for(let l=-75;l<=75;l+=g){const Y=px(0,my(l))[1];if(Y>0&&Y<H){cx.moveTo(0,Y);cx.lineTo(W,Y)}}
+ cx.stroke();
+ if(alles){
+  const s=cam.z/1000,o=dy=>cx.setTransform(D*s,0,0,D*s,D*(a-cam.x*cam.z),D*(b-cam.y*cam.z+dy));
+  o(6);cx.fillStyle='#168a90';cx.fill(alles);o(0);cx.fillStyle='#fff0c2';cx.fill(alles);
+  cx.fillStyle='#ff9d9f';besucht.forEach(i=>cx.fill(laender[i].p));
+  cx.strokeStyle='#cfae6c';cx.lineWidth=1/s;cx.lineJoin='round';cx.stroke(alles);
+  cx.setTransform(D,0,0,D,0,0)}
+ const weg=(a,b,mit,t)=>{kurve(a,b,t);cx.strokeStyle='#38123a';cx.lineCap='butt';if(mit==='auto'){cx.lineWidth=7;cx.setLineDash([]);cx.stroke();cx.strokeStyle='#ffd23f';cx.lineWidth=1.5;cx.setLineDash([7,6]);cx.stroke()}else{cx.lineWidth=2.5;cx.setLineDash([]);cx.stroke();cx.lineWidth=10;cx.setLineDash([2,7]);cx.stroke()}cx.setLineDash([])};
+ const al=staedte.length?stadtDa():0;if(al>0)zeichneStadt(al);if(spur)zeichneSpur();
+ if(al<.6)routen.forEach(r=>weg(...r));
+ if(flug)weg(flug.a,flug.b,flug.mit,flug.t);
+ if(zielPkt){cx.setLineDash([]);cx.lineWidth=3;pins.forEach(p=>{cx.strokeStyle=p.f;cx.beginPath();cx.moveTo(...px(p.x,p.y));cx.lineTo(...px(...zielPkt));cx.stroke()})}
+ cx.setLineDash([]);
+ marken.forEach((m,i)=>{const [X,Y]=px(...m.p),l=i===marken.length-1&&m.n;cx.beginPath();cx.arc(X,Y,l?11:7,0,7);cx.fillStyle=l?'#ff4f74':'#fffdf6';cx.fill();cx.strokeStyle='#38123a';cx.lineWidth=4;cx.stroke();
+  if(l){cx.font='26px "Lilita One",sans-serif';cx.textAlign='center';cx.lineWidth=7;cx.lineJoin='round';cx.strokeStyle='#fffdf6';cx.strokeText(m.n,X,Y+42);cx.fillStyle='#38123a';cx.fillText(m.n,X,Y+42)}});
+ pins.forEach(p=>{const [X,Y]=px(p.x,p.y);cx.beginPath();cx.moveTo(X,Y);cx.bezierCurveTo(X-6,Y-14,X-19,Y-20,X-19,Y-36);cx.arc(X,Y-36,19,Math.PI,0);cx.bezierCurveTo(X+19,Y-20,X+6,Y-14,X,Y);cx.fillStyle=p.f;cx.fill();cx.strokeStyle='#38123a';cx.lineWidth=3;cx.stroke();cx.font='20px "Lilita One",sans-serif';cx.textAlign='center';cx.fillStyle=DUNKEL.has(p.f)?'#fff':'#38123a';cx.fillText(p.i,X,Y-29)});
+ if(flug){const c=bogen(flug.a,flug.b),p=px(...auf(flug.a,c,flug.b,flug.t)),q=px(...auf(flug.a,c,flug.b,Math.min(1,flug.t+.02))),r=px(...auf(flug.a,c,flug.b,Math.max(0,flug.t-.02))),w=Math.atan2(q[1]-r[1],q[0]-r[0]),k=flug.k||1.7,links=Math.abs(w)>Math.PI/2;
+  for(const [dx,dy] of [[4,7],[0,0]]){cx.save();cx.translate(p[0]+dx,p[1]+dy);cx.rotate(w);cx.scale(k,links?-k:k);for(const [f,d] of FZ[flug.mit||'zug']){cx.fillStyle=dx?'#38123a55':f;cx.fill(d);if(!dx&&f[1]!=='3'){cx.strokeStyle='#38123a';cx.lineWidth=1;cx.stroke(d)}}cx.restore()}}
+}
+let letzte=0;
+function takt(){
+ const dr=ziel.r-rand.r,db=ziel.b-rand.b;
+ if(Math.abs(dr)+Math.abs(db)>1){const k=ruhig?1:.16;rand.r+=dr*k;rand.b+=db*k;schmutz=true}
+ if(schmutz&&W){schmutz=false;zeichne()}
+ requestAnimationFrame(takt)}
+function mass(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;raender();schmutz=true}
+function raender(){const s=getComputedStyle(T);if(s.display==='none'||!ED.hidden&&T.dataset.x){ziel={r:0,b:0};return}if(T.classList.contains('gross'))return;const r=T.getBoundingClientRect();ziel=W>760?{r:r.width,b:0}:{r:0,b:r.height}}
+const zmin=()=>Math.max(300,Math.min(W,H*1.4)*.8);
+function klemm(){cam.z=Math.min(staedte.length?6e6:90000,Math.max(zmin(),cam.z));cam.x=Math.min(1,Math.max(0,cam.x));cam.y=Math.min(.75,Math.max(.1,cam.y));schmutz=true}
+const lauf=(ms,f)=>new Promise(ok=>{if(ruhig){f(1);schmutz=true;return ok()}const s=performance.now();const r=()=>{const t=Math.min(1,(performance.now()-s)/ms);f(t);schmutz=true;t<1?requestAnimationFrame(r):ok()};r()});
+const weich=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let fahrt=0;
+function fahre(z,ms=1600,mit){const s={...cam},m=++fahrt,b=Math.max(300,W-ziel.r),d=Math.hypot(z.x-s.x,z.y-s.y),zm=Math.min(s.z,z.z),tief=Math.max(0,Math.log(d*zm/(b*.55)||1));
+ return lauf(ms,t=>{mit?.(t);if(m!==fahrt)return;const e=weich(t);cam.x=s.x+(z.x-s.x)*e;cam.y=s.y+(z.y-s.y)*e;cam.z=Math.exp(Math.log(s.z)+(Math.log(z.z)-Math.log(s.z))*e-tief*Math.sin(Math.PI*t));cam.z=Math.max(200,cam.z)})}
+function passend(ps,f=1.5,min=14/360){const x=ps.map(p=>p[0]),y=ps.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);const w=Math.max(260,W-ziel.r),h=Math.max(200,H-ziel.b-60);return{x:(a+b)/2,y:(c+d)/2,z:Math.max(zmin(),Math.min(w/Math.max(min,(b-a)*f),h/Math.max(min*.7,(d-c)*f)))}}
+const km=(a,b)=>{const r=Math.PI/180,q=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(q))};
+function landVon(s){const o=[[0,0]];for(const r of [.1,.3])for(let i=0;i<8;i++)o.push([r*Math.cos(i*Math.PI/4),r*Math.sin(i*Math.PI/4)]);cx.save();cx.setTransform(1,0,0,1,0,0);let e=-1;for(const [a,b] of o){e=laender.findIndex(l=>cx.isPointInPath(l.p,mx(s.lon+a)*1000,my(s.lat+b)*1000,'evenodd'));if(e>=0)break}cx.restore();return e}
+/* Ziehen, Zoomen, Tippen */
+const fin=new Map();let weg=0,abst=0;
+cv.onpointerdown=e=>{fin.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(fin.size===1)weg=0;else weg=99;abst=0;fahrt++};
+cv.onpointermove=e=>{const v=fin.get(e.pointerId);if(!v)return;const dx=e.clientX-v[0],dy=e.clientY-v[1];weg+=Math.abs(dx)+Math.abs(dy);fin.set(e.pointerId,[e.clientX,e.clientY]);
+ cam.x-=dx/cam.z/fin.size;cam.y-=dy/cam.z/fin.size;if(fin.size===2){const [a,b]=[...fin.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(abst)zoome(d/abst,(a[0]+b[0])/2,(a[1]+b[1])/2);abst=d}klemm()};
+cv.onpointerup=e=>{if(fin.delete(e.pointerId)&&!fin.size&&weg<9&&waehlen){const p=welt(e.clientX,e.clientY);if(p[0]>=0&&p[0]<=1)waehlen(p)}};
+cv.onpointercancel=e=>fin.delete(e.pointerId);
+function zoome(f,X,Y){if(X===undefined)[X,Y]=mitte();const v=welt(X,Y);cam.z*=f;klemm();const n=welt(X,Y);cam.x+=v[0]-n[0];cam.y+=v[1]-n[1];klemm()}
+cv.addEventListener('wheel',e=>{e.preventDefault();fahrt++;zoome(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+$('#zplus').onclick=()=>{fahrt++;zoome(1.6)};$('#zminus').onclick=()=>{fahrt++;zoome(1/1.6)};
+$('#voll').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>hinweis('Vollbild geht hier nicht. Nutze F11 im Browser.'));
+$('#ton').onclick=e=>{ton=!ton;e.target.textContent=ton?'Ton an':'Ton aus';e.target.setAttribute('aria-pressed',ton);piep()};
+
+/* ---------- Daten ---------- */
+let PERSON=window.JAHR?.person||'Jemand';
+let db=null,assets=null,eigene=[],geladen='laedt',titel='Mein Jahr 2026',G=null,namen=['','','',''],entwurf=null,run=0;
+const stationen=()=>(eigene.length?eigene:BEISPIEL).filter(s=>s.ablauf!=='aus');
+const sortiert=l=>[...l].sort((a,b)=>(a.datum||'').localeCompare(b.datum||'')||a.id.localeCompare(b.id));
+const fotoUrl=s=>!s.foto?'':s.foto.startsWith('data:image/')?s.foto:'/_blob/'+encodeURIComponent(s.foto);
+const merke=()=>{if(G?.test)return;try{localStorage.setItem('jr-spiel',JSON.stringify({G,namen}))}catch{}};
+let hTimer;
+function hinweis(t,knopf,fn){const h=$('#hinweis');h.innerHTML=`<span>${esc(t)}</span>${knopf?`<button>${esc(knopf)}</button>`:''}`;h.hidden=false;if(knopf)h.querySelector('button').onclick=()=>{h.hidden=true;fn()};clearTimeout(hTimer);hTimer=setTimeout(()=>h.hidden=true,knopf?9000:4500)}
+
+/* ---------- Tafel ---------- */
+let stil='';
+const GR=()=>'gross'+stil;
+function tafel(html,k=''){T.className=k;document.body.classList.toggle('mission',k.includes('mission'));document.body.classList.toggle('auftrag',k.includes('auftrag'));T.innerHTML=html;T.scrollTop=0;raender();schmutz=true}
+const klick=(s='.los')=>new Promise(ok=>{const b=T.querySelector(s);b.focus({preventScroll:true});b.onclick=()=>{piep(700,.07);ok()}});
+const g=p=>{const r=run;return p.then(v=>r===run?v:new Promise(()=>{}))};
+const warte=ms=>g(new Promise(r=>setTimeout(r,ms)));
+function leiste(dran=-1){const l=$('#leiste');l.hidden=!G||G.ende;$('#menu').hidden=!G;if(!G)return;
+ l.innerHTML=G.pl.map((p,i)=>`<button data-i="${i}" class="${i===dran?'dran':''}" title="Punkte korrigieren">${koffer(p.f,p.n)}<span>${esc(p.n)} ${p.p}</span></button>`).join('');
+ l.querySelectorAll('button').forEach(b=>b.onclick=()=>korrigiere(+b.dataset.i))}
+function korrigiere(i){const p=G.pl[i];const z=()=>{DLG.innerHTML=`<h2>${esc(p.n)}: ${p.p} Punkte</h2><p>Hier korrigierst du Punkte von Hand.</p><div class="reihe"><button data-d="-10">−10</button><button data-d="10">+10</button><button data-d="50">+50</button><button data-d="0">Fertig</button></div>`;DLG.querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(!d)return DLG.close();p.p=Math.max(0,p.p+d);merke();leiste();z()})};z();DLG.showModal()}
+$('#menu').onclick=()=>{DLG.innerHTML=`<h2>Spielmenü</h2><div class="wahl" style="margin-top:16px"><button data-a="0" class="los">Weiterspielen</button><button data-a="1">Diese Station neu starten</button><button data-a="2">Station überspringen</button><button data-a="3">Spiel verlassen</button></div>`;
+ DLG.querySelectorAll('button').forEach(b=>b.onclick=()=>{DLG.close();const a=b.dataset.a;if(a==='0')return;run++;waehlen=null;if(a==='3')return start();if(a==='2'){G.i=Math.min(G.i+1,G.ids.length);merke()}spiele()});DLG.showModal()};
+
+/* ---------- Start ---------- */
+function start(){
+ if(HY.an)return startHandy();
+ run++;if(G?.test)G=G.echt;const offen=G&&!G.ende&&G.i<G.ids.length;waehlen=null;pins=[];zielPkt=null;routen=[];marken=[];besucht=new Set();$('#konfetti').innerHTML='';
+ const n=stationen().length,laedt=geladen==='laedt';
+ tafel(`<h1>${esc(titel)}</h1><p class="text">${laedt?'Deine Stationen werden geladen …':`${n} ${n===1?'Station':'Stationen'}, dazwischen Quiz und Minispiele. Wer kennt das Jahr am besten?`}</p>
+ <h3>Wer spielt mit?</h3><div id="namen"></div><div class="reihe"><button id="mehr">Spieler dazu</button></div>
+ ${geladen==='fehler'?'<p class="klein">Deine gespeicherten Stationen sind gerade nicht erreichbar. Zu sehen sind die Beispiele.</p>':!laedt&&!eigene.length?'<p class="klein">Zurzeit laufen erfundene Beispielstationen.</p>':''}
+ <div class="unten">${offen?`<button id="weiterspiel">Angefangenes Spiel fortsetzen (Station ${G.i+1})</button>`:''}<button class="los" id="losgehts" ${laedt?'disabled':''}>Los geht’s</button><button class="still" id="bearb" ${J.stationen?"hidden":""}>Stationen bearbeiten</button></div>`);
+ leiste();$('#leiste').hidden=true;$('#menu').hidden=true;$('#parade').hidden=false;malNamen();
+ $('#mehr').onclick=()=>{if(namen.length<12){namen.push('');malNamen();$('#n'+(namen.length-1)).focus()}else hinweis('Mehr als 12 passen nicht. Bildet Teams.')};
+ $('#losgehts').onclick=()=>{const v=namen.map(x=>x.trim()).filter(Boolean);if(v.length<2){hinweis('Trage mindestens zwei Namen ein.');$('#n'+Math.max(0,namen.findIndex(x=>!x.trim()))).focus();return}
+  G={pl:v.map((n,i)=>({n,f:FARBEN[i],p:0})),ids:sortiert(stationen()).map(s=>s.id),i:0};merke();jubel();spiele()};
+ $('#bearb').onclick=()=>editor();if(offen)$('#weiterspiel').onclick=()=>spiele();
+ flug={a:[mx(-6),my(37)],b:[mx(26),my(56)],t:.5,mit:'auto',k:Math.max(3,W/230)};
+ fahre({x:mx(9),y:my(47),z:Math.max(1500,(W-ziel.r)*7)},900)}
+function malNamen(){const el=$('#namen');el.innerHTML=namen.map((n,i)=>`<div>${koffer(FARBEN[i],n)}<input id="n${i}" value="${esc(n)}" maxlength="16" placeholder="Name ${i+1}" aria-label="Name ${i+1}" autocomplete="off">${namen.length>2?`<button data-i="${i}" aria-label="Spieler ${i+1} entfernen">×</button>`:''}</div>`).join('');
+ el.querySelectorAll('input').forEach((x,i)=>{x.oninput=()=>{namen[i]=x.value;x.previousElementSibling.outerHTML=koffer(FARBEN[i],x.value);parade();merke()};x.onkeydown=e=>{if(e.key==='Enter')($('#n'+(i+1))||$('#losgehts')).focus()}});
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{namen.splice(+b.dataset.i,1);malNamen();merke()});parade()}
+function parade(){$('#parade').innerHTML=namen.map((n,i)=>koffer(FARBEN[i],n)).join('')}
+
+/* ---------- Spielablauf ---------- */
+const hole=id=>[...eigene,...BEISPIEL].find(s=>s.id===id);
+async function spiele(){
+ if(HY.an)ruhe();
+ const r=++run;$('#parade').hidden=true;flug=null;pins=[];zielPkt=null;
+ const L=G.ids.map(hole);
+ const alt=L.slice(0,G.i).filter(Boolean);marken=alt.map(s=>({p:pt(s)}));routen=alt.map((s,i)=>fahrtZu(s,alt[i-1])).filter(Boolean);spur=null;besucht=new Set(alt.map(landVon).filter(x=>x>=0));leiste();
+ while(G.i<L.length){const s=L[G.i];if(s){await station(s,L.slice(0,G.i).filter(Boolean).at(-1),G.i===L.length-1&&L.length>1?2:1);if(r!==run)return}G.i++;merke()}
+ if(G.test)return start(),editor();
+ await finale(L.filter(Boolean))}
+async function raffer(s,vor){
+ if(MISSION.has(s.typ)){await ankommen(s,vor,1300,150);stil=' mission';karteMission(s,{neu:true,oben:PERSON+' hat das gefreut',text:s.kurz});piep(880,.2,'sine');await warte(s.foto?4500:3400);stil='';return}
+ await ankommen(s,vor,1300,150,`<p class="ort">${esc(wann(s))}, ${esc(s.ort)}</p><h2>${esc(s.titel)}</h2>${s.foto?`<img class="foto" src="${fotoUrl(s)}" alt="">`:''}<p class="text">${esc(s.kurz)}</p>`);await warte(s.foto?3800:2700)}
+async function station(s,vor,mal){
+ if(s.ablauf==='raffer'&&!G.test)return raffer(s,vor);
+ const kopf=mal===2?'<p class="ort">Letzte Station: doppelte Punkte</p>':'';
+ if(s.typ==='karte')await pinRunde(s,mal,kopf,vor);
+ else{await ankommen(s,vor);const Q=['quiz','schaetzen'].includes(s.typ)?[s,...(s.mehr||[])]:[];for(const [i,q] of Q.entries()){const k=kopf+(Q.length>1?`<p class="ort">Frage ${i+1} von ${Q.length}</p>`:'');await(q.typ==='quiz'?quiz:schaetzen)(q,mal,k)}}
+ pins=[];zielPkt=null;
+ const spiel=SPIELE[s.typ];stil='';if(MISSION.has(s.typ))return mission(s,spiel,mal);
+ tafel(`${s.foto?`<img class="foto" src="${fotoUrl(s)}" alt="Foto: ${esc(s.titel)}">`:''}<p class="ort">${esc(wann(s))}, ${esc(s.ort)}</p><h2>${esc(s.titel)}</h2><p class="text">${esc(s.text)}</p><div class="unten">${spiel?kopf:''}<button class="los">${spiel?'Zum Minispiel':'Weiter'}</button></div>`);
+ if(s.typ==='karte'){const c=stadtVon(s);if(c)fahre(sicht(c,s),1800)}
+ T.querySelector('.foto')?.addEventListener('error',e=>e.target.remove());
+ await g(klick());
+ if(spiel)await minispiel(spiel,mal,{name:s.frage})}
+/* Zuhause = Ort mit den meisten Stationen; dort beginnt jede neue Reise */
+function daheim(){const n={};let b=null;for(const s of G.ids.map(hole).filter(Boolean)){const k=s.lat.toFixed(1)+','+s.lon.toFixed(1);(n[k]??=[]).push(s);if(!b||n[k].length>b.length)b=n[k]}return b?.length>2?b[0]:null}
+function fahrtZu(s,vor){if(s.mit==='direkt')return null;const a=vor&&vor.mit!=='direkt'?vor:daheim()||vor;return a&&km(a,s)>5?[pt(a),pt(s),s.mit||'zug']:null}
+async function blende(f){if(ruhig)return f();cv.style.transition='opacity .22s';cv.style.opacity=0;await warte(230);f();cv.style.opacity=1}
+async function ankommen(s,vor,ms=1800,pause=500,html){
+ pins=[];zielPkt=null;spur=null;tafel(html||`<p class="ort">${esc(wann(s))}</p><h2>Weiter geht’s …</h2>`);
+ marken.forEach(m=>delete m.n);const c=stadtVon(s),w=fahrtZu(s,vor),[x,y]=pt(s),b=Math.max(260,W-ziel.r);
+ if(w){await g(blende(()=>{fahrt++;Object.assign(cam,passend([w[0],w[1]],1.9,.8/360));flug={a:w[0],b:w[1],t:0,mit:w[2]};schmutz=true}));piep(110,.9,'sawtooth',.03);await g(lauf(ms,t=>{if(flug)flug.t=weich(t)}));routen.push(w);flug=null}
+ else if(!c||!vor||stadtVon(vor)!==c)await g(blende(()=>{fahrt++;Object.assign(cam,{x,y,z:b/(9/360)});schmutz=true}));
+ const l=landVon(s);if(l>=0)besucht.add(l);marken.push({p:[x,y],n:s.ort});piep(880,.2);schmutz=true;
+ if(c)await g(fahre(sicht(c,s),1500));
+ if(c?.x){spur={p:c.x,t:0};await g(lauf(2600,t=>{if(spur)spur.t=t}));piep(1046,.25)}
+ await g(warte(pause))}
+const reihe=()=>G.pl.map((_,i)=>(i+G.i)%G.pl.length);
+/* w: [{i,wert,text}], kleiner Wert ist besser */
+function raenge(w,mal){w.sort((a,b)=>a.wert-b.wert);w.forEach((x,k)=>{x.r=k&&w[k-1].wert===x.wert?w[k-1].r:k;x.plus=([100,60,30][x.r]||0)*mal});return w}
+async function stand(w,t,vorne=''){
+ const alt=G.pl.map(p=>p.p);w.forEach(x=>G.pl[x.i].p+=x.plus);const max=Math.max(1,...G.pl.map(p=>p.p));leiste();
+ const o=G.pl.map((p,i)=>({p,i,w:w.find(x=>x.i===i)})).sort((a,b)=>b.p.p-a.p.p);
+ tafel(`<h2>${esc(t)}</h2>${vorne}${w.some(x=>x.text)?`<ol class="rang ohne">${w.map(x=>`<li>${koffer(G.pl[x.i].f,G.pl[x.i].n)}<span>${esc(G.pl[x.i].n)}</span><span>${esc(x.text)}</span></li>`).join('')}</ol>`:''}<h3>Zwischenstand</h3><ol class="rang">${o.map(({p,i,w})=>`<li>${koffer(p.f,p.n)}<span>${esc(p.n)}</span><span>${p.p}${w?.plus?`<span class="plus">+${w.plus}</span>`:''}</span><div class="balken"><i data-w="${p.p/max*100}" style="width:${alt[i]/max*100}%;background:${p.f}"></i></div></li>`).join('')}</ol><div class="unten"><button class="los">Weiter</button></div>`);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>T.querySelectorAll('.balken i').forEach(i=>i.style.width=i.dataset.w+'%')));
+ jubel();await g(klick())}
+async function pinRunde(s,mal,kopf,vor){
+ marken.forEach(m=>delete m.n);pins=[];tafel('<p>&nbsp;</p>','pin');
+ const alle=G.ids.map(hole).filter(Boolean).map(pt),wo=()=>passend(alle,1.35,30/360);
+ if(HY.an){fahre(wo(),700);const x=alle.map(p=>p[0]),y=alle.map(p=>p[1]);
+  const R=await sammle({art:'karte',frage:s.frage||'Wo war das?',wann:wann(s),ecken:[[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]]},`${kopf}<p class="ort">${esc(wann(s))}</p><h2>${esc(s.frage||'Wo war das?')}</h2><p>Setzt euren Pin auf dem Handy.</p>`,'pin');
+  for(const [h,q] of R){const i=G.pl.findIndex(p=>p.h===h),p=G.pl[i];if(p&&q?.x>=0&&q.x<=1&&q.y>=0&&q.y<=1)pins.push({x:q.x,y:q.y,f:p.f,i:p.n.trim()[0].toUpperCase(),s:i})}}
+ else for(const i of reihe()){const p=G.pl[i];leiste(i);
+  tafel(`${kopf}<p class="ort">${esc(wann(s))}</p><h2>${esc(s.frage||'Wo war das?')}</h2><div class="reihe">${koffer(p.f,p.n).replace('class="koffer"','class="koffer" width="46"')}<b>${esc(p.n)}, tippe auf die Karte.</b></div><p class="klein">Du kannst die Karte ziehen und zoomen. Am nächsten dran gewinnt.</p><div class="unten"><button class="los" disabled>Pin festlegen</button></div>`,'pin');
+  fahre(wo(),700);let q=null;
+  waehlen=([x,y])=>{pins=pins.filter(z=>z!==q);q={x,y,f:p.f,i:p.n.trim()[0].toUpperCase(),s:i};pins.push(q);T.querySelector('.los').disabled=false;piep(500,.08);schmutz=true};
+  await g(klick());waehlen=null}
+ leiste();const l=landVon(s);if(l>=0)besucht.add(l);const meine=pins;
+ tafel('<h2>Und die Lösung ist …</h2>','pin');await g(fahre(passend([...meine.map(p=>[p.x,p.y]),pt(s)],1.5,10/360),1500));await warte(500);
+ const w0=fahrtZu(s,vor);if(w0)routen.push(w0);marken.push({p:pt(s),n:s.ort});zielPkt=pt(s);schmutz=true;
+ const w=raenge(meine.map(p=>{const d=Math.round(km(s,{lat:ilat(p.y),lon:ilon(p.x)}));return{i:p.s,wert:d,text:zahl(d)+' km'}}),mal);
+ await stand(w,s.ort+'!')}
+async function quiz(s,mal,kopf){
+ const A=(s.antworten||[]).filter(Boolean),opt=l=>`<div class="wahl">${A.map((a,i)=>`<div class="${l?(i===s.richtig?'richtig':'falsch'):''}"><b>${i+1}</b>${esc(a)}${wahl?`<span class="unwahl">${wahl.filter(x=>x.k===i).map(x=>esc(G.pl[x.i].n)).join(', ')}</span>`:''}</div>`).join('')}</div>`;
+ let wahl=null;
+ if(HY.an){const R=await sammle({art:'quiz',frage:s.frage,antworten:A},`${kopf}<h2>${esc(s.frage)}</h2>${opt()}<p>Antwortet auf dem Handy.</p>`);
+  wahl=[...R].map(([h,k])=>({i:G.pl.findIndex(p=>p.h===h),k})).filter(x=>x.i>=0);piep(990,.3);
+  tafel(`<h2>${esc(s.frage)}</h2>${opt(1)}<div class="unten"><button class="los">Punkte zeigen</button></div>`);await g(klick());
+  const w=wahl.filter(x=>x.k===s.richtig).map(x=>({i:x.i,plus:100*mal}));
+  return stand(w,w.length?(w.length===G.pl.length?'Alle richtig!':'Punkte für '+w.map(x=>G.pl[x.i].n).join(', ')):'Diesmal lag niemand richtig')}
+ tafel(`${kopf}<h2>${esc(s.frage)}</h2>${opt()}<div class="unten"><p class="klein">Alle überlegen still. Beim Countdown zeigt jeder gleichzeitig 1 bis ${A.length} Finger.</p><button class="los">Countdown starten</button></div>`);
+ await g(klick());const u=T.querySelector('.unten');for(const n of [3,2,1]){u.innerHTML=`<div class="uhr" style="text-align:center;font-size:110px">${n}</div>`;piep(440);await warte(900)}
+ u.innerHTML='<h2 style="text-align:center">Finger hoch!</h2><button class="los">Auflösen</button>';piep(880,.4);await g(klick());
+ tafel(`<h2>${esc(s.frage)}</h2>${opt(1)}<h3>Wer lag richtig?</h3><div class="wer">${G.pl.map((p,i)=>`<button data-i="${i}" aria-pressed="false">${koffer(p.f,p.n)}${esc(p.n)}</button>`).join('')}</div><div class="unten"><button class="los">Punkte vergeben</button></div>`);
+ piep(990,.3);T.querySelectorAll('.wer button').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'));
+ const knopf=klick();await g(knopf);const w=[...T.querySelectorAll('.wer [aria-pressed=true]')].map(b=>({i:+b.dataset.i,plus:100*mal}));
+ await stand(w,w.length?(w.length===G.pl.length?'Alle richtig!':'Punkte für '+w.map(x=>G.pl[x.i].n).join(', ')):'Diesmal lag niemand richtig')}
+async function schaetzen(s,mal,kopf){
+ const loesung=()=>`${zahl(s.zahl)}${/^[.%]/.test(s.einheit||'')?'':' '}${s.einheit||''}`;
+ if(HY.an){const R=await sammle({art:'zahl',frage:s.frage},`${kopf}<h2>${esc(s.frage)}</h2><p>Schätzt auf dem Handy. Am nächsten dran gewinnt.</p>`);
+  return stand(raenge([...R].map(([h,z])=>({i:G.pl.findIndex(p=>p.h===h),wert:Math.abs(z-s.zahl),text:zahl(z)})).filter(x=>x.i>=0&&Number.isFinite(x.wert)),mal),loesung())}
+ tafel(`${kopf}<h2>${esc(s.frage)}</h2><p>Alle legen sich fest. Am nächsten dran gewinnt.</p><form class="zahlen" style="background:none;padding:0">${reihe().map(i=>`<label>${koffer(G.pl[i].f,G.pl[i].n)}<span>${esc(G.pl[i].n)}</span><input data-i="${i}" id="z${i}" inputmode="decimal" autocomplete="off" aria-label="Schätzung von ${esc(G.pl[i].n)}"></label>`).join('')}</form><div class="unten"><button class="los" disabled>Auflösen</button></div>`);
+ const F=[...T.querySelectorAll('input')],lies=x=>{let v=x.value.replace(/[\s'’]/g,'').replace(',','.');return v===''?NaN:Number(v)},b=T.querySelector('.los');
+ const pr=()=>b.disabled=F.some(x=>!Number.isFinite(lies(x)));F.forEach((x,k)=>{x.oninput=pr;x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(F[k+1]||b).focus()}}});
+ T.querySelector('form').onsubmit=e=>e.preventDefault();const k=klick();F[0].focus();await g(k);
+ await stand(raenge(F.map(x=>({i:+x.dataset.i,wert:Math.abs(lies(x)-s.zahl),text:zahl(lies(x))})),mal),`${zahl(s.zahl)}${/^[.%]/.test(s.einheit||'')?'':' '}${s.einheit||''}`)}
+
+/* ---------- Minispiele: fn(spieler, vorgabe) -> {wert,text} ---------- */
+const drueck=()=>new Promise(ok=>{const b=T.querySelector('.taste');const f=e=>{if(e.type==='keydown'&&(e.repeat||![' ','Enter'].includes(e.key)))return;e.preventDefault();b.removeEventListener('pointerdown',f);removeEventListener('keydown',f);ok()};b.addEventListener('pointerdown',f);addEventListener('keydown',f);const r=run,i=setInterval(()=>{if(r!==run||!b.isConnected){removeEventListener('keydown',f);clearInterval(i)}},300)});
+async function minispiel(fn,mal,{wer=reihe(),stechen,name,danach}={}){
+ const v=fn.vorgabe(),w=[],T1=name||fn.titel;
+ if(HY.an){const R=await sammle({art:'spiel',typ:fn.typ,v,name:T1,nur:stechen?wer.map(i=>G.pl[i].h):null},`<h2>${stechen?'Stechen: ':''}${esc(T1)}</h2><p class="text" style="margin-inline:auto">${fn.regel(v)}</p><h3>Spielt jetzt auf euren Handys</h3>`,GR());
+  for(const [h,e] of R){const i=G.pl.findIndex(p=>p.h===h);if(i>=0&&Number.isFinite(e?.wert))w.push({i,wert:e.wert,text:String(e.text).slice(0,40)})}
+  if(stechen)return raenge(w,0);raenge(w,mal);if(danach&&w.length)await danach(w);stil='';return stand(w,T1)}
+ for(const i of wer){const p=G.pl[i];leiste(i);
+  tafel(`<h2>${stechen?'Stechen: ':''}${esc(T1)}</h2><p class="text" style="margin-inline:auto">${fn.regel(v)}</p>${koffer(p.f,p.n)}<h2>${esc(p.n)} ist dran</h2><div class="unten"><button class="los">Bereit</button></div>`,GR());
+  await g(klick());const e=await g(fn(p,v));w.push({i,...e});piep(900,.25);
+  tafel(`${koffer(p.f,p.n)}<h1>${esc(e.text)}</h1><p class="text" style="margin-inline:auto">${esc(e.info||'')}</p><div class="unten"><button class="los" disabled>${i===wer.at(-1)?'Zur Auswertung':'Weitergeben'}</button></div>`,GR());
+  await warte(900);T.querySelector('.los').disabled=false;await g(klick())}
+ leiste();if(stechen)return raenge(w,0);raenge(w,mal);if(danach)await danach(w);stil='';await stand(w,T1)}
+async function stoppuhr(p,v){
+ tafel(`<h2>Stoppe bei ${zahl(v)} Sekunden</h2><div class="uhr">0.0</div><button class="taste">Stopp</button>`,GR());
+ const s=performance.now(),r=run,u=T.querySelector('.uhr');let an=true;(function f(){if(!an||r!==run)return;const t=(performance.now()-s)/1000;u.textContent=t<2?t.toFixed(1):'?';requestAnimationFrame(f)})();
+ await drueck();an=false;const t=Math.round((performance.now()-s)/10)/100,d=Math.round(Math.abs(t-v)*100)/100;return{wert:d,text:t.toFixed(2)+' s',info:`${d.toFixed(2)} Sekunden daneben`}}
+stoppuhr.titel='Stoppuhr';stoppuhr.vorgabe=()=>5+Math.floor(Math.random()*5);stoppuhr.regel=v=>`Drücke genau nach ${v} Sekunden auf Stopp. Nach zwei Sekunden verschwindet die Anzeige.`;
+/* Pendelspiele: etwas bewegt sich immer schneller, im richtigen Moment drücken */
+async function pendel(html,taste,lage){
+ tafel(html+`<button class="taste">${taste}</button>`,GR());const s=performance.now(),r=run;let an=true;
+ const t=()=>(performance.now()-s)/1000;(function z(){if(!an||r!==run)return;lage(t());requestAnimationFrame(z)})();
+ await drueck();an=false;const x=lage(t());piep(180,.3,'square',.08);await warte(900);return x}
+const AUTO=f=>`<g><path d="M-78-14Q-78-36-52-38L-34-62Q-30-68-20-68H22Q32-68 38-62L58-40Q80-36 82-14V-4H-78Z" fill="${f}" stroke="#38123a" stroke-width="4"/><path d="M-26-58H-2V-40H-40ZM6-58H24Q28-58 32-54L44-40H6Z" fill="#bfeef0"/><circle cx="-44" cy="-4" r="16" fill="#38123a"/><circle cx="-44" cy="-4" r="7" fill="#fffdf6"/><circle cx="48" cy="-4" r="16" fill="#38123a"/><circle cx="48" cy="-4" r="7" fill="#fffdf6"/></g>`;
+async function parken(p,v){const x=await pendel(`<svg class="buehne" viewBox="0 0 900 330" role="img" aria-label="Auto auf der Autobahn"><path d="M0 170Q150 90 290 150T600 130T900 150V330H0z" fill="#4db6a0"/><path d="M0 200H900V330H0z" fill="#6a5568"/><path d="M0 218H900" stroke="#fffdf6" stroke-width="6"/><path d="M0 306H900" stroke="#fffdf6" stroke-width="6" stroke-dasharray="50 34"/><path d="M${v-90} 224h180v72h-180z" fill="#ff4f74"/><path d="M${v-4} 224h8v72h-8z" fill="#fffdf6"/><path d="M${v} 128l34 58h-68z" fill="#fffdf6" stroke="#e63950" stroke-width="11" stroke-linejoin="round"/><g id="fl">${AUTO(p.f)}</g></svg>`,'Bremsen',t=>{const q=t*(1.6+Math.min(t,8)*.1),x=450-370*Math.cos(q);$('#fl')?.setAttribute('transform',`translate(${x} 280) scale(${Math.sin(q)<0?-1:1} 1)`);return x});
+ const d=Math.round(Math.abs(x-v)/10*10)/10;return{wert:d,text:d?d.toFixed(1)+' m daneben':'Perfekt!',info:d<9?'Sicher auf dem Pannenstreifen.':'Der Abschleppdienst muss suchen.'}}
+parken.titel='Pannenstreifen';parken.vorgabe=()=>300+Math.floor(Math.random()*320);parken.regel=()=>'Das Auto rollt hin und her und wird immer schneller. Bremse mit der Automitte genau auf dem weissen Strich.';
+async function blitzer(p){const w=v=>-120+v*240/160;let zu=false;
+ tafel(`<svg class="buehne" viewBox="0 0 900 400" role="img" aria-label="Tacho mit Tempolimit 80"><path d="M0 0H900V400H0z" fill="#22283a"/><circle cx="400" cy="215" r="172" fill="#38123a" stroke="#fffdf6" stroke-width="8"/>${[...Array(9)].map((_,i)=>{const a=(w(i*20)-90)*Math.PI/180;return`<text x="${400+132*Math.cos(a)}" y="${227+132*Math.sin(a)}" text-anchor="middle" font-size="30" font-family="Lilita One" fill="${i>4?'#ff4f74':'#fffdf6'}">${i*20}</text>`}).join('')}<path id="fl" d="M394 235L400 105L406 235Z" fill="#ffd23f"/><circle cx="400" cy="215" r="20" fill="#fffdf6"/><circle cx="730" cy="150" r="74" fill="#fffdf6" stroke="#e63950" stroke-width="20"/><text x="730" y="175" text-anchor="middle" font-size="72" font-family="Lilita One" fill="#38123a">80</text><path d="M724 234h12v166h-12z" fill="#aab"/></svg><button class="taste">Bremsen</button>`,GR());
+ const s=performance.now(),r=run,n=$('#fl'),v=()=>{const t=(performance.now()-s)/1000;return Math.min(160,17*t+7*Math.sin(2.4*t))};let an=true,voll;const ende=new Promise(ok=>voll=ok);
+ (function z(){if(!an||r!==run)return;const x=v();n.setAttribute('transform',`rotate(${w(x)} 400 215)`);if(x>=125)return voll();requestAnimationFrame(z)})();
+ await Promise.race([drueck(),ende]);an=false;const x=Math.round(v()*10)/10;zu=x>80;if(zu)T.classList.add('blitz');piep(zu?1200:300,.4,'square',.1);await warte(1000);
+ return zu?{wert:1000+x,text:'Geblitzt!',info:`${Math.round(x)} statt 80 km/h`}:{wert:80-x,text:x.toFixed(1)+' km/h',info:'Nicht geblitzt.'}}
+blitzer.titel='Blitzer';blitzer.vorgabe=()=>0;blitzer.regel=()=>'Du beschleunigst automatisch. Bremse so knapp wie möglich unter 80. Wer schneller ist, wird geblitzt und landet hinten.';
+async function achterbahn(p,v){const B='M-20 120C60 60 110 40 160 60C230 90 230 330 320 330C400 330 400 130 470 130C540 130 520 330 600 330C720 330 750 170 660 160C570 160 590 330 720 330C800 330 800 220 920 210';
+ tafel(`<svg class="buehne" viewBox="0 0 900 380" role="img" aria-label="Achterbahn mit Kamera"><circle cx="90" cy="250" r="60" fill="#4db6a0"/><circle cx="820" cy="350" r="90" fill="#4db6a0"/><path d="M0 352H900V380H0z" fill="#3b9a86"/><path d="${[60,160,235,400,470,540,800,870].map(x=>`M${x} ${({60:78,160:62,235:180,400:215,470:132,540:215,800:262,870:215})[x]}V355`).join('')}" stroke="#fffdf6" stroke-width="7"/><path id="bahn" d="${B}" fill="none" stroke="#38123a" stroke-width="13"/><path d="${B}" fill="none" stroke="#ff4f74" stroke-width="6"/><g id="kam"><circle r="25" fill="#ffd23f" stroke="#38123a" stroke-width="4"/><path d="M-13-7h6l3-5h8l3 5h6v16h-26z" fill="#38123a"/><circle cy="1" r="5" fill="#ffd23f"/></g><g id="fl"><path d="M-28-28H28V-8Q28-3 22-3H-22Q-28-3-28-8Z" fill="${p.f}" stroke="#38123a" stroke-width="4"/><circle cx="-12" cy="-36" r="9" fill="#ffd9b8" stroke="#38123a" stroke-width="3"/><circle cx="12" cy="-36" r="9" fill="#ffd9b8" stroke="#38123a" stroke-width="3"/></g></svg><button class="taste">Foto!</button>`,GR());
+ const b=$('#bahn'),f=$('#fl'),L=b.getTotalLength(),z=L*v,q=b.getPointAtLength(z);$('#kam').setAttribute('transform',`translate(${q.x} ${q.y})`);let l=0,an=true,vor=performance.now();const r=run;
+ (function z(){if(!an||r!==run)return;const n=performance.now(),dt=Math.min(.05,(n-vor)/1000);vor=n;const c=b.getPointAtLength(l),d=b.getPointAtLength(Math.min(L,l+2));f.setAttribute('transform',`translate(${c.x} ${c.y}) rotate(${Math.atan2(d.y-c.y,d.x-c.x)*180/Math.PI})`);l+=Math.sqrt(16000+900*Math.max(0,c.y-40))*dt;if(l>=L-3)l=0;requestAnimationFrame(z)})();
+ await drueck();an=false;T.classList.add('blitz');piep(1500,.12,'square',.08);await warte(900);const d=Math.round(Math.abs(l-z)/10*10)/10;return{wert:d,text:d<2?'Perfektes Foto!':d.toFixed(1)+' m daneben',info:d<2?'Alle lächeln.':d<8?'Immerhin ein halbes Gesicht.':'Schöne Schiene, aber niemand drauf.'}}
+achterbahn.titel='Achterbahn';achterbahn.vorgabe=()=>.3+Math.random()*.6;achterbahn.regel=()=>'Löse das Foto genau dann aus, wenn der Wagen bei der gelben Kamera ist. Die Bahn fährt im Kreis, bis du drückst.';
+/* Tippspiele: Gutes antippen, Schlechtes stehen lassen */
+const bild=x=>`<svg viewBox="0 0 80 80">${x}</svg>`;
+const BILD={goldrute:bild('<path d="M40 78V34M40 62L24 50M40 56L56 44" stroke="#8ed081" stroke-width="5"/><path d="M40 4Q52 20 50 40H30Q28 20 40 4ZM40 26Q12 14 12 36Q26 42 40 36ZM40 26Q68 14 68 36Q54 42 40 36Z" fill="#ffd23f"/>'),
+ blume:bild('<path d="M40 78V44M40 66Q24 64 20 52" stroke="#8ed081" stroke-width="5" fill="none"/><g fill="#7fb4ff"><circle cx="40" cy="14" r="11"/><circle cx="56" cy="26" r="11"/><circle cx="50" cy="43" r="11"/><circle cx="30" cy="43" r="11"/><circle cx="24" cy="26" r="11"/></g><circle cx="40" cy="30" r="9" fill="#fff"/>'),
+ nuss:bild('<path d="M40 8Q62 12 60 32Q58 40 62 52Q62 74 40 74Q18 74 18 52Q22 40 20 32Q18 12 40 8Z" fill="#e0b070"/><path d="M32 20v44M48 20v44M24 34h32M24 54h32" stroke="#a87432" stroke-width="3"/>'),
+ mandarine:bild('<circle cx="40" cy="46" r="29" fill="#ff8a3c"/><path d="M40 18Q50 2 64 10Q56 22 40 18" fill="#4fae62"/><circle cx="30" cy="38" r="5" fill="#ffc08f"/>'),
+ rute:bild('<path d="M40 76L22 6M40 76L34 4M40 76L46 4M40 76L58 8M40 76L68 18" stroke="#c98d5a" stroke-width="5"/><path d="M30 54h20v10H30z" fill="#e63950"/>')};
+const tippspiel=(gut,schlecht,titel,regel)=>{const fn=async()=>{
+ tafel(`<div class="reihe" style="justify-content:space-between"><h2 id="tz">0</h2><h2 id="tu">12 s</h2></div><div id="beet">${'<button type="button" aria-label="Feld"></button>'.repeat(12)}</div>`,GR());
+ const F=[...T.querySelectorAll('#beet button')],r=run,s=performance.now();let n=0,vor=-9;F.forEach(b=>b.onpointerdown=e=>{e.preventDefault();if(!b.art)return;const ok=b.art==='g';n+=ok?1:-1;$('#tz').textContent=n;piep(ok?800:150,.1);b.className=ok?'treffer':'daneben';b.art=0;b.innerHTML='';setTimeout(()=>b.className='',180)});
+ await new Promise(ok=>{const i=setInterval(()=>{if(r!==run)return clearInterval(i);const t=(performance.now()-s)/1000;if(t>=12){clearInterval(i);return ok()}$('#tu').textContent=Math.ceil(12-t)+' s';F.forEach(b=>{if(b.art&&t>b.bis){b.art=0;b.innerHTML=''}});if(t-vor>.62-t*.02){vor=t;const L=F.filter(b=>!b.art);const b=L[Math.floor(Math.random()*L.length)];if(b){const g=Math.random()<.68,A=g?gut:schlecht;b.art=g?'g':'s';b.bis=t+1.35;b.innerHTML=BILD[A[Math.floor(Math.random()*A.length)]]}}},50)});
+ return{wert:-n,text:n===1?'1 Punkt':n+' Punkte',info:'Fehlgriffe sind abgezogen'}};fn.titel=titel;fn.regel=()=>regel;fn.vorgabe=()=>0;return fn};
+const jaeten=tippspiel(['goldrute'],['blume'],'Jäten','Tippe zwölf Sekunden lang alle gelben Goldruten an. Die blauen Blumen sind einheimisch und bleiben stehen, sonst gibt es Abzug.');
+const nuesse=tippspiel(['nuss','mandarine'],['rute'],'Den Sack füllen','Sammle zwölf Sekunden lang Nüsse und Mandarinen ein. Jede Rute gibt Abzug.');
+/* Missionen */
+async function einschenken(p,v){
+ tafel(`<svg class="buehne" viewBox="0 0 900 360" style="background:#161a38" role="img" aria-label="Glas mit Strich"><clipPath id="gl"><path d="M345 40H555L525 330H375Z"/></clipPath><g clip-path="url(#gl)"><path id="fl" d="M300 330H600V700H300z" fill="#ffb03b"/><path id="sch" d="M300 316H600V332H300z" fill="#fff"/></g><path d="M345 40L375 330H525L555 40" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M330 ${330-v*2.9}H570" stroke="#ff5fa2" stroke-width="8"/><path d="M590 ${330-v*2.9}l34-18v36z" fill="#ff5fa2"/></svg><button class="taste">Halten zum Einschenken</button>`,GR());
+ const b=T.querySelector('.taste'),r=run;const x=await new Promise(ok=>{let s=0,fertig=0;const h=()=>{const t=(performance.now()-s)/1000;return 16*t+7*t*t};
+  const mal=h=>{for(const i of ['#fl','#sch'])$(i)?.setAttribute('transform',`translate(0 ${-Math.min(h,104)*2.9})`)},auf=()=>{for(const [n,f] of [['pointerup',los],['pointercancel',los],['keyup',los],['keydown',an]])removeEventListener(n,f);b.removeEventListener('pointerdown',an)};
+  function an(e){if(e.type==='keydown'&&e.key!==' ')return;e.preventDefault();if(s||r!==run)return;s=performance.now();piep(260,.5,'sine',.08);(function z(){if(r!==run)return auf();if(fertig)return;const x=h();mal(x);if(x>103)return los();requestAnimationFrame(z)})()}
+  function los(e){if(e?.type==='keyup'&&e.key!==' ')return;if(!s||fertig)return;fertig=1;const x=h();mal(x);auf();ok(x)}
+  b.addEventListener('pointerdown',an);addEventListener('keydown',an);for(const n of ['pointerup','pointercancel','keyup'])addEventListener(n,los)});
+ await warte(900);const d=Math.round(Math.abs(x-v)*10)/10;return x>100?{wert:500+x,text:'Übergelaufen!',info:PERSON+' holt Servietten.'}:{wert:d,text:d<1?'Perfekt!':d.toFixed(1)+' % daneben',info:x<v?'Etwas knapp eingeschenkt.':'Etwas gut gemeint.'}}
+einschenken.titel='Einschenken';einschenken.vorgabe=()=>58+Math.floor(Math.random()*30);einschenken.regel=()=>'Halte die Taste gedrückt und lass beim pinken Strich los. Es fliesst immer schneller, und überlaufen darf nichts.';
+async function billard(p,v){const R=20,B=[170,v.y],O=[560,180],P=[852,v.oben?48:312],pl=Math.hypot(P[0]-O[0],P[1]-O[1]),Z=[O[0]-2*R*(P[0]-O[0])/pl,O[1]-2*R*(P[1]-O[1])/pl],soll=Math.atan2(Z[1]-B[1],Z[0]-B[0]),dz=Math.hypot(Z[0]-B[0],Z[1]-B[1]);
+ const lauf0=[48,450,852].flatMap(x=>[48,312].map(y=>`<circle cx="${x}" cy="${y}" r="25" fill="#1b0830"/>`)).join('');
+ const w=await pendel(`<svg class="buehne" viewBox="0 0 900 360" style="background:#7a3b2e" role="img" aria-label="Billardtisch"><rect x="38" y="38" width="824" height="284" rx="10" fill="#0f8f7e"/>${lauf0}<circle cx="${P[0]}" cy="${P[1]}" r="31" fill="none" stroke="#ffe45c" stroke-width="6"/><path id="ziel" stroke="#fff" stroke-width="3" stroke-dasharray="10 9"/><circle cx="${Z[0]}" cy="${Z[1]}" r="${R}" fill="#fff3" stroke="#fff" stroke-width="3" stroke-dasharray="5 5"/><circle id="ko" cx="${O[0]}" cy="${O[1]}" r="${R}" fill="#ff5fa2" stroke="#1b0830" stroke-width="3"/><circle id="kw" cx="${B[0]}" cy="${B[1]}" r="${R}" fill="#fffdf6" stroke="#1b0830" stroke-width="3"/></svg>`,'Stoss!',t=>{const a=soll+.17*Math.cos(t*(1.4+Math.min(t,8)*.07));$('#ziel')?.setAttribute('d',`M${B[0]} ${B[1]}L${B[0]+470*Math.cos(a)} ${B[1]+470*Math.sin(a)}`);return a});
+ const d=[Math.cos(w),Math.sin(w)],m=[O[0]-B[0],O[1]-B[1]],l=m[0]*d[0]+m[1]*d[1],q=Math.abs(m[0]*d[1]-m[1]*d[0]),fehler=Math.abs(Math.tan(w-soll))*dz,setz=(i,x)=>{const k=$(i);k?.setAttribute('cx',x[0]);k?.setAttribute('cy',x[1])},bis=(a,e)=>{let t=1e4;for(let i=0;i<2;i++){const lo=58,hi=i?302:842;if(e[i]>0)t=Math.min(t,(hi-a[i])/e[i]);if(e[i]<0)t=Math.min(t,(lo-a[i])/e[i])}return Math.max(0,t)};
+ const treff=q<2*R,s1=treff?l-Math.sqrt(4*R*R-q*q):bis(B,d),C=[B[0]+d[0]*s1,B[1]+d[1]*s1];await g(lauf(500,t=>setz('#kw',[B[0]+d[0]*s1*t,B[1]+d[1]*s1*t])));let rein=false;
+ if(treff){piep(1300,.06,'square',.12);const n=[(O[0]-C[0])/(2*R),(O[1]-C[1])/(2*R)],ab=Math.abs((P[0]-O[0])*n[1]-(P[1]-O[1])*n[0]);rein=ab<40;const e=rein?P:(()=>{const s2=bis(O,n);return[O[0]+n[0]*s2,O[1]+n[1]*s2]})();await g(lauf(700,t=>{const u=1-(1-t)**2;setz('#ko',[O[0]+(e[0]-O[0])*u,O[1]+(e[1]-O[1])*u])}));if(rein){$('#ko')?.setAttribute('r',0);piep(200,.3)}}
+ await warte(600);const c=Math.round(fehler)/10;return{wert:c,text:rein?'Versenkt!':c.toFixed(1)+' cm daneben',info:rein?PERSON+' ist beeindruckt.':treff?'Knapp an der Tasche vorbei.':'Die weisse Kugel geht spazieren.'}}
+billard.titel='Billard';billard.vorgabe=()=>({y:110+Math.floor(Math.random()*140),oben:Math.random()<.5});billard.regel=()=>'Die Ziellinie schwenkt hin und her. Stoss genau dann, wenn sie durch die Mitte des gestrichelten Kreises geht, dann fällt die pinke Kugel in die gelb markierte Tasche.';
+async function herzen(p){const H='M0 34C-60-6-44-52-14-46Q-4-44 0-32Q4-44 14-46C44-52 60-6 0 34Z',x=await pendel(`<svg class="buehne" viewBox="0 0 900 300" style="background:#161a38" role="img" aria-label="Zwei Herzen, die sich begegnen"><path d="M60 160H840" stroke="#fff5" stroke-width="4" stroke-dasharray="4 14"/><path id="h1" d="${H}" fill="#ff5fa2" stroke="#fff" stroke-width="4"/><path id="h2" d="${H}" fill="#ffe45c" stroke="#fff" stroke-width="4" opacity=".9"/></svg>`,'Jetzt!',t=>{const d=360*Math.cos(t*(1.5+Math.min(t,8)*.1));$('#h1')?.setAttribute('transform',`translate(${450-d} 160) scale(1.5)`);$('#h2')?.setAttribute('transform',`translate(${450+d} 160) scale(1.5)`);return Math.abs(d)});
+ const d=Math.round(x)/10;return{wert:d,text:d<1?'Volltreffer!':d.toFixed(1)+' cm Abstand',info:d<1?'Zwei Herzen, ein Takt.':'Fast.'}}
+herzen.titel='Herzen';herzen.vorgabe=()=>0;herzen.regel=()=>'Zwei Herzen laufen aufeinander zu und werden schneller. Drücke genau dann, wenn sie übereinander liegen.';
+const MISSION=new Set(['einschenken','billard','herzen']);
+const HERZ=k=>`<svg viewBox="0 0 32 30" class="${k||''}"><path d="M16 28C-6 13 2 2 9 2Q14 2 16 8Q18 2 23 2C30 2 38 13 16 28Z"/></svg>`;
+{let x='';const F=['#8f9cc6','#97a4cd','#8794c0','#9eabd2'];for(let i=-9;i<20;i++)for(let j=-9;j<16;j++){const q=(i*7+j*13+99)%11,b=q===3?204:94;if((i*7+j*13+92)%11===3)continue;x+=`<path d="M${i*110} ${j*78}h${b}v64h-${b}z" fill="${F[(i*3+j*5+99)%4]}"/>`;if(q%3===0)x+=`<path d="M${i*110+b/2} ${j*78}v64" stroke="#c3cce6" stroke-width="5"/>`}
+$('#szene').innerHTML=`<path d="M0 0H1600V900H0z" fill="#d5dcf0"/><g transform="rotate(-24 800 450)">${x}<path d="M330 156h424v220H330zM990 546h314v142H990z" fill="#8fc3a6"/><path d="M350 330Q520 180 740 240" fill="none" stroke="#c6e2cf" stroke-width="7"/><path d="M-900 460H2400M860-900V1900" stroke="#f3f5fc" stroke-width="26"/><path d="M-900 460H2400M860-900V1900" stroke="#f2c9a0" stroke-width="5"/></g><path d="M1390-10Q1330 220 1420 430T1400 910H1610V-10z" fill="#5fb4dd" stroke="#f3f5fc" stroke-width="12"/>`}
+const MBILD={einschenken:'<path d="M80 62h40l-5 58H85z" fill="none" stroke="#ff9cc2" stroke-width="7" stroke-linejoin="round"/><path d="M84 88h32l-3 29H87z" fill="#ff9cc2"/>',billard:'<circle cx="88" cy="84" r="13" fill="#ff9cc2"/><circle cx="113" cy="84" r="13" fill="#fff"/><circle cx="100" cy="107" r="13" fill="#ffd36b"/>',herzen:'<path d="M100 122C48 88 68 62 84 62Q96 62 100 76Q104 62 116 62C132 62 152 88 100 122Z" fill="#ff9cc2"/>'};
+/* Auftragskarte; neu=true zeigt das eben verdiente Herz */
+function karteMission(s,{neu,oben,titel:t,text,unten=''}={}){
+ const M=G.ids.map(hole).filter(x=>x&&MISSION.has(x.typ)),k=M.findIndex(x=>x.id===s.id)+(neu?1:0);
+ $('#stift').innerHTML=`<svg viewBox="0 0 200 215"><path class="ring" d="M100 8A92 92 0 0 1 192 100M100 192A92 92 0 0 1 8 100" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M100 198C88 168 44 142 44 92A56 56 0 0 1 156 92C156 142 112 168 100 198Z" fill="#23284a" stroke="#fff" stroke-width="5"/>${MBILD[s.typ]}<g transform="translate(136 22) scale(1.35)"><path d="M16 28C-6 13 2 2 9 2Q14 2 16 8Q18 2 23 2C30 2 38 13 16 28Z" fill="#ff5f9e" stroke="#fff" stroke-width="2.5"/></g></svg>`;
+ tafel(`<div class="akopf"><b>${esc(PERSON[0])}</b><h1>${esc(t||s.titel)}</h1></div>${s.foto&&!neu?`<img class="foto" src="${fotoUrl(s)}" alt="Foto: ${esc(s.titel)}">`:''}<p class="azeile">+${HERZ()} ${esc(oben||PERSON+' wird das freuen')}</p><p class="azeile">${esc(text)}</p><div class="herzen"><span>${esc(wann(s))}</span><span style="flex:1"></span>${M.map((_,i)=>HERZ(i<k?(neu&&i===k-1?'neu':''):'leer')).join('')}</div>${unten}`,GR()+' auftrag')}
+async function mission(s,spiel,mal){
+ stil=' mission';karteMission(s,{text:s.text,unten:'<div class="unten"><button class="los">Auftrag annehmen</button></div>'});
+ [523,659,880].forEach((f,i)=>setTimeout(piep,i*110,f,.18,'sine',.12));await g(klick());
+ await minispiel(spiel,mal,{name:s.frage,danach:async w=>{karteMission(s,{neu:true,titel:'Auftrag erfüllt',oben:PERSON+' freut sich',text:'Bester Einsatz: '+w.filter(x=>x.r===0).map(x=>G.pl[x.i].n).join(' und '),unten:'<div class="unten"><button class="los">Weiter</button></div>'});jubel();await g(klick())}})}
+async function vollgas(p){
+ tafel(`<div class="uhr">0</div><p class="text ort" style="margin-inline:auto">5 Sekunden</p><button class="taste">Tippen, tippen, tippen!</button>`,GR());
+ const b=T.querySelector('.taste'),u=T.querySelector('.uhr'),z=T.querySelector('.text');let n=0,s=0;
+ return new Promise(ok=>{const f=e=>{if(e.type==='keydown'&&(e.repeat||e.key!==' '))return;e.preventDefault();if(!s){s=performance.now();uhr()}n++;u.textContent=n;piep(300+n*12,.05)};
+  const r=run,ende=()=>{b.removeEventListener('pointerdown',f);removeEventListener('keydown',f)},uhr=()=>{const t=5-(performance.now()-s)/1000;if(r!==run)return ende();if(t<=0){ende();return ok({wert:-n,text:n+' Mal',info:'in fünf Sekunden'})}z.textContent='noch '+t.toFixed(1)+' Sekunden';requestAnimationFrame(uhr)};
+  b.addEventListener('pointerdown',f);addEventListener('keydown',f)})}
+const SPIELE={stoppuhr,vollgas,parken,blitzer,achterbahn,jaeten,nuesse,einschenken,billard,herzen};
+for(const k in SPIELE)SPIELE[k].typ=k;
+vollgas.titel='Vollgas';vollgas.vorgabe=()=>0;vollgas.regel=()=>'Drücke fünf Sekunden lang so oft du kannst, mit Finger, Maus oder Leertaste. Die Zeit läuft ab dem ersten Tippen.';
+
+/* ---------- Finale ---------- */
+async function finale(L){stil='';
+ let top=G.pl.map((p,i)=>i).filter(i=>G.pl[i].p===Math.max(...G.pl.map(p=>p.p)));
+ if(G.sieger===undefined){while(top.length>1){tafel(`<h1>Gleichstand!</h1><p class="text" style="margin-inline:auto">${esc(top.map(i=>G.pl[i].n).join(' und '))} liegen gleichauf. Ein Stechen entscheidet.</p><div class="unten"><button class="los">Zum Stechen</button></div>`,'gross');await g(klick());const w=await minispiel(stoppuhr,0,{wer:top,stechen:true});if(!w.length)continue;top=w.filter(x=>x.wert===w[0].wert).map(x=>x.i)}
+ G.sieger=top[0]}G.ende=true;merke();
+ marken.forEach(m=>delete m.n);pins=[];spur=null;leiste();$('#menu').hidden=true;
+ tafel('<h2>Und gewonnen hat …</h2>');await g(fahre(passend(L.map(pt),1.25),2200));
+ for(let i=0;i<4;i++){piep(196,.1);await warte(300)}
+ const o=G.pl.map((p,i)=>({...p,i})).sort((a,b)=>(b.i===G.sieger)-(a.i===G.sieger)||b.p-a.p);
+ const pl=(x,h,n)=>x?`<div>${koffer(x.f,x.n)}<b>${esc(x.n)}</b>${x.p}<i style="height:${h}px">${n}</i></div>`:'<div></div>';
+ tafel(`<h1>${esc(o[0].n)} gewinnt!</h1><div class="podest">${pl(o[1],78,2)}${pl(o[0],120,1)}${pl(o[2],52,3)}</div>${o.length>3?`<ol class="rang ohne">${o.slice(3).map((p)=>`<li>${koffer(p.f,p.n)}<span>${esc(p.n)}</span><span>${p.p}</span></li>`).join('')}</ol>`:''}
+ <h3>${esc(titel)} in Zahlen</h3><div class="zahl"><span><b>${L.length}</b> Stationen</span><span><b>${besucht.size}</b> ${besucht.size===1?'Land':'Länder'}</span></div><div class="unten"><button class="los">Neues Spiel</button></div>`);
+ jubel();setTimeout(jubel,700);if(!ruhig)$('#konfetti').innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${FARBEN[i%12]};animation-delay:${-Math.random()*4}s;animation-duration:${3+Math.random()*3}s"></i>`).join('');
+ await g(klick());G=null;merke();start()}
+
+/* ---------- Handy-Modus ----------
+ Nur in der Laptop-Datei und auf der öffentlichen Handyseite aktiv (window.JAHR).
+ Der Schlüssel steht im QR-Code hinter #r; alle Nachrichten sind damit verschlüsselt (tweetnacl secretbox).
+ Host sendet alle 2 s seinen Zustand, Handys wiederholen Antworten, bis der Host sie bestätigt. */
+const J=window.JAHR||{},HY={an:false,lobby:[],akt:{art:'warten',id:'0'},antw:new Map(),mal:null};
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),un64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const zufall=n=>b64(nacl.randomBytes(n));
+function netz(schl,ich,du,empf,status){
+ const h=nacl.hash(un64(schl)),K=h.slice(0,32),wo='mjk/'+[...h.slice(32,42)].map(x=>x.toString(16).padStart(2,'0')).join('')+'/';
+ const cs=J.broker.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:3000,connectTimeout:9000,keepalive:20});c.on('connect',()=>c.subscribe(wo+ich,()=>status?.()));c.on('close',()=>status?.());c.on('error',()=>{});
+  c.on('message',(_,b)=>{try{const u=un64(b.toString()),m=nacl.secretbox.open(u.slice(24),u.slice(0,24),K);if(m)empf(JSON.parse(new TextDecoder().decode(m)))}catch(e){console.warn(e)}});return c});
+ return{an:()=>cs.some(c=>c.connected),sende(o){const n=nacl.randomBytes(24),b=nacl.secretbox(new TextEncoder().encode(JSON.stringify(o)),n,K),a=new Uint8Array(24+b.length);a.set(n);a.set(b,24);const t=b64(a);cs.forEach(c=>c.connected&&c.publish(wo+du,t))}}}
+/* Host */
+const funk=()=>HY.netz.sende({t:'z',a:HY.akt,pl:(G?.pl||HY.lobby).map(({n,f,p,h})=>({n,f,p:p||0,h})),da:[...HY.antw.keys()],person:PERSON,titel});
+function ruhe(){HY.mal=null;HY.akt={art:'warten',id:zufall(6)};HY.antw=new Map();funk()}
+function hostStart(){let k;try{k=localStorage.getItem('jr-raum')}catch{}if(!k){k=zufall(16);try{localStorage.setItem('jr-raum',k)}catch{}}
+ HY.an=true;HY.adresse=J.url+'#r'+k;HY.lobby=(G?.pl||[]).filter(p=>p.h).map(({n,f,h})=>({n,f,h}));
+ HY.netz=netz(k,'p','h',m=>{if(typeof m.h!=='string')return;
+  if(m.t==='hallo'){const n=String(m.n||'').trim().slice(0,16);if(!n)return;let neu=0;for(const L of [HY.lobby,G&&!G.ende&&!G.test?G.pl:null]){if(!L)continue;const p=L.find(p=>p.h===m.h);if(p){if(p.n!==n){p.n=n;neu=1}}else if(L.length<24){const f=FARBEN.find(f=>!L.some(p=>p.f===f))||FARBEN[L.length%12];L.push({n,f:HY.lobby.find(p=>p.h===m.h)?.f||f,p:0,h:m.h});neu=1}}
+   if(neu){piep(700,.15);malLobby();if(G){leiste();merke()}HY.mal?.();funk()}}
+  if(m.t==='antwort'&&m.id===HY.akt.id&&!HY.antw.has(m.h)&&(!HY.akt.nur||HY.akt.nur.includes(m.h))){HY.antw.set(m.h,m.w);piep(520,.08);HY.mal?.();funk()}
+ },malLobby);setInterval(funk,2000)}
+function sammle(a,html,k=''){const nur=a.nur;HY.akt={...a,id:zufall(6),stil};HY.antw=new Map();
+ tafel(html+`<div class="wer" id="da" style="justify-content:${k.includes('gross')?'center':'start'}"></div><div class="unten"><button class="los"></button></div>`,k);
+ return g(new Promise(ok=>{let aus=0;const ende=()=>{if(aus)return;aus=1;const R=HY.antw;ruhe();ok(R)};
+  HY.mal=()=>{const d=T.querySelector('#da');if(!d||aus)return;const L=G.pl.filter(p=>!nur||nur.includes(p.h)),n=L.filter(p=>HY.antw.has(p.h)).length;d.innerHTML=L.map(p=>`<span class="${HY.antw.has(p.h)?'ja':''}">${koffer(p.f,p.n)}${esc(p.n)}</span>`).join('');T.querySelector('.los').textContent=n===L.length?'Alle fertig':`Nicht länger warten (${n} von ${L.length} fertig)`;if(L.length&&n===L.length)setTimeout(ende,900)};
+  T.querySelector('.los').onclick=ende;HY.mal();funk()}))}
+function startHandy(){run++;const offen=G&&!G.ende&&G.i<G.ids.length;pins=[];zielPkt=null;routen=[];marken=[];besucht=new Set();$('#konfetti').innerHTML='';ruhe();
+ const q=qrcode(0,'M');q.addData(HY.adresse);q.make();
+ tafel(`<h1>${esc(titel)}</h1><p class="text">Scannt den Code und spielt auf eurem Handy mit.</p><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><p class="klein" id="lstat"></p><div class="wer" id="lobby"></div><div class="unten">${offen?`<button id="weiterspiel">Angefangenes Spiel fortsetzen (Station ${G.i+1})</button>`:''}<button class="los" id="losgehts">Los geht’s</button><button class="still" id="ohne">Ohne Handys spielen</button></div>`);
+ leiste();$('#leiste').hidden=true;$('#menu').hidden=true;$('#parade').hidden=false;malLobby();
+ $('#losgehts').onclick=()=>{if(HY.lobby.length<2)return hinweis('Es braucht mindestens zwei Leute.');G={pl:HY.lobby.map(p=>({...p,p:0})),ids:sortiert(stationen()).map(s=>s.id),i:0};merke();jubel();spiele()};
+ if(offen)$('#weiterspiel').onclick=()=>spiele();$('#ohne').onclick=()=>{HY.an=false;if(G)G=null;start()};
+ flug={a:[mx(-6),my(37)],b:[mx(26),my(56)],t:.5,mit:'auto',k:Math.max(3,W/230)};fahre({x:mx(9),y:my(47),z:Math.max(1500,(W-ziel.r)*7)},900)}
+function malLobby(){const l=$('#lobby');if(!l)return;l.innerHTML=HY.lobby.map((p,i)=>`<button data-i="${i}" title="Entfernen">${koffer(p.f,p.n)}${esc(p.n)}</button>`).join('')||'<span>Noch niemand dabei.</span>';l.querySelectorAll('button').forEach(b=>b.onclick=()=>{HY.lobby.splice(+b.dataset.i,1);malLobby();funk()});
+ $('#lstat').textContent=HY.netz?.an()?'Verbindung steht.':'Verbindung wird aufgebaut … Braucht Internet.';$('#parade').innerHTML=HY.lobby.map(p=>koffer(p.f,p.n)).join('')}
+/* Handy */
+function handyStart(schl){document.body.classList.add('handy');let ich={},z=null,letzte='',offen=null,gesehen=0;try{ich=JSON.parse(localStorage.getItem('jr-ich'))||{}}catch{}ich.h??=zufall(9);
+ const merk=()=>{try{localStorage.setItem('jr-ich',JSON.stringify(ich))}catch{}};merk();const gr=()=>'gross'+stil;
+ const N=netz(schl,'h','p',m=>{if(m.t!=='z')return;z=m;gesehen=Date.now();PERSON=String(m.person||'');if(m.da.includes(ich.h)&&offen?.id===m.a.id)offen=null;zeige()});
+ const hallo=()=>ich.dabei&&N.sende({t:'hallo',h:ich.h,n:ich.n});
+ setInterval(()=>{if(ich.dabei&&!z?.pl.some(p=>p.h===ich.h))hallo();if(offen)N.sende(offen);if(ich.dabei&&Date.now()-gesehen>9000&&letzte!=='weg'&&!T.querySelector('.taste,#beet')){letzte='weg';run++;stil='';tafel('<h2>Verbindung wird gesucht …</h2><p>Halte die Seite offen, es geht gleich weiter.</p>','gross')}},2000);
+ const antworte=w=>{offen={t:'antwort',h:ich.h,id:z.a.id,w};N.sende(offen);run++;waehlen=null;stil='';letzte='fertig'+z.a.id;tafel(`${koffer(mich()?.f||FARBEN[0],ich.n)}<h1>Abgeschickt!</h1><p>Schau auf den grossen Bildschirm.</p>`,'gross')};
+ const mich=()=>z?.pl.find(p=>p.h===ich.h);
+ function zeige(){if(!ich.dabei)return;const p=mich(),a=z.a;if(!p)return;const fertig=z.da.includes(ich.h)||offen?.id===a.id;
+  if(a.art==='warten'||a.nur&&!a.nur.includes(ich.h)){const pl=z.pl.filter(x=>x.p>p.p).length+1,k='w'+p.p+'/'+pl+p.n;if(k===letzte)return;letzte=k;run++;waehlen=null;pins=[];stil='';return tafel(`${koffer(p.f,p.n)}<h1>${esc(p.n)}</h1><h2>${p.p} Punkte${p.p?`, Platz ${pl}`:''}</h2><p>Schau auf den grossen Bildschirm.</p><div class="unten"><button class="still" id="um">Name ändern</button></div>`,'gross'),$('#um').onclick=beitritt}
+  if(fertig){if(letzte!=='fertig'+a.id&&letzte!==a.id){letzte='fertig'+a.id;run++;stil='';tafel(`${koffer(p.f,p.n)}<h1>Abgeschickt!</h1><p>Schau auf den grossen Bildschirm.</p>`,'gross')}return}
+  if(a.id===letzte)return;letzte=a.id;run++;waehlen=null;pins=[];stil=a.stil||'';navigator.vibrate?.(80);
+  if(a.art==='quiz'){tafel(`<h2>${esc(a.frage)}</h2><div class="wahl">${a.antworten.map((x,i)=>`<button data-i="${i}"><b>${i+1}</b><span>${esc(x)}</span></button>`).join('')}</div>`,'gross');T.querySelectorAll('.wahl button').forEach(b=>b.onclick=()=>antworte(+b.dataset.i))}
+  if(a.art==='zahl'){tafel(`<h2>${esc(a.frage)}</h2><input id="hz" inputmode="decimal" autocomplete="off" aria-label="Deine Schätzung" style="text-align:center;font-size:32px"><div class="unten"><button class="los">Abschicken</button></div>`,'gross');const x=$('#hz'),los=()=>{const v=x.value.replace(/[\s'’]/g,'').replace(',','.');if(v===''||!Number.isFinite(+v))return hinweis('Gib eine Zahl ein.');antworte(+v)};T.querySelector('.los').onclick=los;x.onkeydown=e=>e.key==='Enter'&&los()}
+  if(a.art==='karte'){tafel(`<p class="ort">${esc(a.wann)}</p><h3>${esc(a.frage)}</h3><div class="unten"><button class="los" disabled>Pin festlegen</button></div>`,'pin');fahre(passend(a.ecken,1.35,30/360),500);let q=null;waehlen=([x,y])=>{q={x,y};pins=[{x,y,f:p.f,i:p.n.trim()[0].toUpperCase()}];T.querySelector('.los').disabled=false;schmutz=true};T.querySelector('.los').onclick=()=>q&&antworte(q)}
+  if(a.art==='spiel'&&Object.hasOwn(SPIELE,a.typ))(async()=>{const fn=SPIELE[a.typ];tafel(`<h2>${esc(a.name)}</h2><p class="text" style="margin-inline:auto">${fn.regel(typeof a.v==='number'?a.v:0)}</p>${koffer(p.f,p.n)}<div class="unten"><button class="los">Bereit</button></div>`,GR());await g(klick());const e=await g(fn(p,a.v));offen={t:'antwort',h:ich.h,id:a.id,w:{wert:e.wert,text:e.text}};N.sende(offen);tafel(`${koffer(p.f,p.n)}<h1>${esc(e.text)}</h1><p class="text" style="margin-inline:auto">${esc(e.info||'')}</p>`,GR())})()}
+ function beitritt(){ich.dabei=false;letzte='';run++;stil='';tafel(`<h1>Spiel mit!</h1><p>Wie heisst du?</p><input id="hn" maxlength="16" value="${esc(ich.n||'')}" autocomplete="given-name" aria-label="Dein Name" style="text-align:center;font-size:24px"><div class="unten"><button class="los">Mitspielen</button></div>`,'gross');
+  const los=()=>{const n=$('#hn').value.trim();if(!n)return hinweis('Gib deinen Namen ein.');ich.n=n;ich.dabei=true;merk();piep();navigator.wakeLock?.request('screen').catch(()=>{});tafel(`<h1>Hallo ${esc(n)}</h1><p>Verbindung wird aufgebaut …</p>`,'gross');gesehen=Date.now();hallo();if(z)zeige()};T.querySelector('.los').onclick=los;$('#hn').onkeydown=e=>e.key==='Enter'&&los()}
+ if(ich.dabei&&ich.n&&ich.r===schl){tafel(`<h1>Hallo ${esc(ich.n)}</h1><p>Verbindung wird aufgebaut …</p>`,'gross');gesehen=Date.now()}else{ich.r=schl;beitritt()}}
+
+/* ---------- Editor ---------- */
+let orte=null,vorigerFocus;
+const leer=()=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),datum:'2026-01-01',ort:'',lat:null,lon:null,titel:'',text:'',foto:'',typ:'karte',frage:'',antworten:['','','',''],richtig:0,zahl:'',einheit:'',wann:'',mit:'direkt',ablauf:'',kurz:'',neu:true});
+function editor(){run++;document.body.classList.remove('mission','auftrag');waehlen=null;pins=[];flug=null;$('#parade').hidden=true;T.classList.add('weg');ED.hidden=false;$('#zoom').hidden=true;$('#leiste').hidden=true;
+ if(!orte){orte=[];fetch('orte.json').then(r=>r.json()).then(o=>orte=o).catch(()=>{orte=null})}
+ if(!entwurf)entwurf=eigene.length?{...leer(),...structuredClone(sortiert(eigene)[0]),neu:false}:leer();malEd()}
+function schliesse(){ED.hidden=true;$('#zoom').hidden=false;$('#setzen').hidden=true;start()}
+function malEd(){const e=entwurf,L=sortiert(eigene),kann=!!db,letzte=L.filter(s=>s.ablauf!=='aus').at(-1)?.id;
+ ED.innerHTML=`<div class="kopf"><h1>Stationen</h1><button id="edzu">Zum Spiel</button></div>
+ ${kann?'':`<p><b>${geladen==='laedt'?'Verbindung zum Speicher wird aufgebaut …':'Hier lässt sich nichts speichern. Öffne die Seite angemeldet auf claude.ai.'}</b></p>`}
+ <div class="zwei"><div><label class="feld">Titel des Spiels<input id="etitel" value="${esc(titel)}" maxlength="40" ${kann?'':'disabled'}></label>
+ <h3 style="margin:22px 0 8px">Das Jahr der Reihe nach</h3><div id="liste">${L.map((s,i)=>`<button type="button" data-id="${esc(s.id)}" aria-current="${s.id===e.id}"><span>${esc((s.datum||'').split('-').slice(1).reverse().map(Number).join('.')+'.')}</span><span>${esc(s.ort||'Ohne Ort')}: ${esc(s.titel)}</span><small>${s.ablauf==='aus'?'Weggelassen':s.ablauf==='raffer'?'Zeitraffer':(TYP[s.typ]||'')+(s.id===letzte&&i?', doppelte Punkte':'')}</small></button>`).join('')||'<p>Noch keine eigenen Stationen. Bis du die erste speicherst, laufen im Spiel die Beispiele. Gut sind 8 bis 12 Stationen.</p>'}</div>
+ <button id="edneu">Neue Station</button>${!L.length&&kann?' <button id="edbsp" class="still">Beispiele zum Anpassen übernehmen</button>':''}</div>
+ <form id="ef"><h2>${e.neu?'Neue Station':'Station bearbeiten'}</h2>
+ <div class="paar"><label>Datum<input type="date" id="edatum" value="${esc(e.datum)}" required></label><label>Ort<input id="eort" value="${esc(e.ort)}" autocomplete="off" placeholder="z. B. Luzern" required></label></div>
+ <div id="treffer"></div><div class="paar"><label>Zeitraum als Text<input id="ewann" value="${esc(e.wann)}" maxlength="40" placeholder="freiwillig, z. B. April"></label><label>Anreise<select id="emit"><option value="direkt">Direkt, ohne Fahrt</option><option value="zug" ${e.mit==='zug'?'selected':''}>Zug</option><option value="auto" ${e.mit==='auto'?'selected':''}>Auto</option></select></label></div><div class="reihe"><span id="epos">${e.lat===null?'Noch kein Punkt auf der Karte.':`Punkt gesetzt: ${zahl(e.lat)}, ${zahl(e.lon)}`}</span><button type="button" id="ekarte">Auf der Karte setzen</button></div>
+ <label>Titel<input id="etit" value="${esc(e.titel)}" maxlength="70" required></label><label>Was ist passiert?<textarea id="etext" rows="4">${esc(e.text)}</textarea></label>
+ <div class="feld">Foto${e.foto?`<img id="vorschau" src="${fotoUrl(e)}" alt="Aktuelles Foto">`:''}<div class="reihe"><input type="file" id="efoto" accept="image/*" aria-label="Foto wählen" ${assets?'':'disabled'}>${e.foto?'<button type="button" id="efweg">Foto entfernen</button>':''}</div></div>
+ <label>Im Spiel<select id="eablauf">${[['','Mit Aufgabe'],['raffer','Zeitraffer: nur kurz zeigen'],['aus','Weglassen']].map(([k,v])=>`<option value="${k}" ${k===(e.ablauf||'')?'selected':''}>${v}</option>`).join('')}</select></label>
+ ${e.ablauf==='raffer'?`<label>Kurzer Satz für den Zeitraffer<input id="ekurz" maxlength="90" value="${esc(e.kurz)}"></label>`:''}
+ <label>Aufgabe<select id="etyp">${Object.entries(TYP).map(([k,v])=>`<option value="${k}" ${k===e.typ?'selected':''}>${v}</option>`).join('')}</select></label>
+ ${['karte','quiz','schaetzen'].includes(e.typ)?`<label>${e.typ==='karte'?'Hinweis, ohne den Ort zu verraten':'Frage'}<textarea id="efrage" rows="2" required>${esc(e.frage)}</textarea></label>`:''}
+ ${SPIELE[e.typ]?`<label>Name des Spiels<input id="efrage" value="${esc(e.frage)}" maxlength="40" placeholder="${esc(SPIELE[e.typ].titel)}"></label>`:''}
+ ${e.typ==='quiz'?`<fieldset class="feld" style="border:0;padding:0;margin:0"><legend>Antworten, die richtige markieren</legend>${[0,1,2,3].map(i=>`<div class="antwort"><input type="radio" name="r" id="er${i}" value="${i}" aria-label="Antwort ${i+1} ist richtig" ${+e.richtig===i?'checked':''}><input id="ea${i}" value="${esc(e.antworten?.[i])}" aria-label="Antwort ${i+1}" ${i<2?'required':'placeholder="freiwillig"'}></div>`).join('')}</fieldset>`:''}
+ ${e.typ==='schaetzen'?`<div class="paar"><label>Richtige Zahl<input id="ezahl" type="number" step="any" value="${esc(e.zahl)}" required></label><label>Einheit<input id="eeinheit" value="${esc(e.einheit)}" placeholder="z. B. Kilometer"></label></div>`:''}
+ ${e.mehr?.length&&['quiz','schaetzen'].includes(e.typ)?`<div class="feld">Weitere Fragen an dieser Station${e.mehr.map((m,i)=>`<div class="reihe" style="font-weight:500"><span style="flex:1">${esc(m.frage)}</span><button type="button" data-mw="${i}">Entfernen</button></div>`).join('')}</div>`:''}
+ <div class="reihe"><button class="los" ${kann?'':'disabled'}>Speichern</button>${e.neu?'':'<button type="button" id="etest">Ausprobieren</button><button type="button" id="eweg">Löschen</button>'}</div></form></div><p class="klein">Ortsdaten: GeoNames (CC BY 4.0). Karte: Natural Earth. Stadtkarten: © OpenStreetMap-Mitwirkende (ODbL), Overture Maps.</p>`;
+ const v=(id,k,f=x=>x)=>{const x=$(id);if(x)x.oninput=()=>e[k]=f(x.value)};
+ v('#edatum','datum');v('#etit','titel');v('#ewann','wann');v('#ekurz','kurz');$('#eablauf').onchange=x=>{e.ablauf=x.target.value;malEd();$('#eablauf').focus()};v('#emit','mit');v('#etext','text');v('#efrage','frage');v('#ezahl','zahl',Number);v('#eeinheit','einheit');
+ for(let i=0;i<4;i++){const a=$('#ea'+i),r=$('#er'+i);if(a){a.oninput=()=>e.antworten[i]=a.value;r.onchange=()=>e.richtig=i}}
+ $('#etyp').onchange=x=>{e.typ=x.target.value;malEd();$('#etyp').focus()};
+ $('#eort').oninput=x=>{e.ort=x.target.value;sucheOrt(e)};
+ $('#edzu').onclick=schliesse;
+ const offen=e.neu&&(e.titel||e.text||e.ort)||!e.neu&&geaendert(e);
+ const wechsel=n=>{const alt=entwurf,unsave=alt.neu?(alt.titel||alt.text||alt.ort):geaendert(alt);entwurf=n;malEd();$('#ef').scrollIntoView({block:'nearest'});if(unsave)hinweis('Die Änderungen an der vorigen Station waren nicht gespeichert.','Zurückholen',()=>{entwurf=alt;malEd()})};
+ $('#edneu').onclick=()=>{const n=leer();n.datum=L.at(-1)?.datum||n.datum;wechsel(n)};
+ $('#liste').querySelectorAll('button').forEach(b=>b.onclick=()=>wechsel({...leer(),...structuredClone(eigene.find(s=>s.id===b.dataset.id)),neu:false}));
+ $('#etitel').onchange=async x=>{titel=x.target.value.trim()||'Mein Jahr 2026';try{await db.doc('einstellungen/spiel').set({titel});hinweis('Titel gespeichert.')}catch{hinweis('Der Titel konnte nicht gespeichert werden.')}};
+ if($('#edbsp'))$('#edbsp').onclick=async x=>{x.target.disabled=true;try{for(const {id,...s} of BEISPIEL)await db.doc('stationen/'+id).set(s);entwurf=null;hinweis('Beispiele übernommen. Passe sie jetzt an.')}catch{hinweis('Das Übernehmen hat nicht geklappt.');x.target.disabled=false}};
+ ED.querySelectorAll('[data-mw]').forEach(b=>b.onclick=()=>{e.mehr=e.mehr.filter((_,i)=>i!=b.dataset.mw);malEd()});
+ $('#ekarte').onclick=()=>setzPunkt(e);
+ $('#efoto').onchange=x=>ladeFoto(x.target.files[0],e);if($('#efweg'))$('#efweg').onclick=()=>{e.foto='';malEd()};
+ if($('#etest'))$('#etest').onclick=()=>{if(geaendert(e))return hinweis('Speichere zuerst, dann kannst du ausprobieren.');ED.hidden=true;$('#zoom').hidden=false;G={echt:G,pl:['Test A','Test B'].map((n,i)=>({n,f:FARBEN[i],p:0})),ids:[e.id],i:0,test:true};spiele()};
+ if($('#eweg'))$('#eweg').onclick=async()=>{const {id,neu,...s}=eigene.find(x=>x.id===e.id)||e;try{await db.doc('stationen/'+id).delete();entwurf=leer();malEd();hinweis('Station gelöscht.','Rückgängig',()=>db.doc('stationen/'+id).set(s).catch(()=>hinweis('Das Zurückholen hat nicht geklappt.')))}catch{hinweis('Das Löschen hat nicht geklappt.')}};
+ $('#ef').onsubmit=async x=>{x.preventDefault();if(e.lat===null)return hinweis('Wähle den Ort aus der Liste oder setze ihn auf der Karte.');
+  const s=rein(e);if(s.typ==='quiz'){const r=s.antworten[s.richtig];if(!r?.trim())return hinweis('Die richtige Antwort ist noch leer.');s.antworten=s.antworten.map(a=>a.trim()).filter(Boolean);s.richtig=s.antworten.indexOf(r.trim())}
+  const b=x.submitter;if(b)b.disabled=true;try{await db.doc('stationen/'+e.id).set(s);e.neu=false;entwurf={...leer(),...s,antworten:[...s.antworten,'','',''].slice(0,4),id:e.id,neu:false};eigene=[...eigene.filter(y=>y.id!==e.id),{...s,id:e.id}];hinweis('Gespeichert.');malEd()}catch{hinweis('Das Speichern hat nicht geklappt. Versuche es noch einmal.');if(b)b.disabled=false}}}
+const rein=({id,neu,...s})=>({...s,richtig:+s.richtig||0,zahl:s.typ==='schaetzen'?Number(s.zahl):null,antworten:s.typ==='quiz'?s.antworten:[]});
+function geaendert(e){const o=eigene.find(s=>s.id===e.id);if(!o)return true;const f=s=>JSON.stringify(['datum','ort','lat','lon','titel','text','foto','typ','frage','einheit','wann','mit','ablauf','kurz'].map(k=>s[k]??'').concat(s.zahl||0,+s.richtig||0,(s.antworten||[]).filter(Boolean),s.mehr||[]));return f(e)!==f(o)}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function sucheOrt(e){const q=norm(e.ort.trim()),t=$('#treffer');if(q.length<2||!orte){t.innerHTML='';return}const r=[];for(const o of orte){if(norm(o[0]).startsWith(q)&&r.push(o)>60)break}
+ const nah=o=>(norm(o[0])===q?-4:0)-(o[1]==='CH'?2:'DE AT LI IT FR ES PT GB GR HR NL'.includes(o[1])?1:0);r.sort((a,b)=>nah(a)-nah(b));r.length=Math.min(6,r.length);
+ t.innerHTML=r.map((o,i)=>`<button type="button" data-i="${i}">${esc(o[0])}, ${esc(o[1])}</button>`).join('')||'<span>Nicht in der Liste. Setze den Punkt auf der Karte.</span>';
+ t.querySelectorAll('button').forEach(b=>b.onclick=()=>{const o=r[b.dataset.i];e.ort=o[0];e.lat=o[2];e.lon=o[3];$('#eort').value=o[0];$('#epos').textContent=`Punkt gesetzt: ${zahl(e.lat)}, ${zahl(e.lon)}`;t.innerHTML='';$('#etit').focus()})}
+function setzPunkt(e){ED.hidden=true;$('#setzen').hidden=false;$('#zoom').hidden=false;ziel={r:0,b:0};flug=null;const zeig=()=>{pins=e.lat===null?[]:[{x:mx(e.lon),y:my(e.lat),f:'#ff8a3c',i:(e.ort||'?')[0].toUpperCase()}];schmutz=true};zeig();
+ fahre(e.lat===null?{x:mx(8.2),y:my(46.8),z:W/(16/360)}:{x:mx(e.lon),y:my(e.lat),z:W/(10/360)},700);
+ waehlen=([x,y])=>{e.lon=+ilon(x).toFixed(3);e.lat=+ilat(y).toFixed(3);zeig()};
+ $('#setzok').onclick=()=>{waehlen=null;pins=[];$('#setzen').hidden=true;$('#zoom').hidden=true;ED.hidden=false;malEd()}}
+async function ladeFoto(f,e){if(!f)return;hinweis('Foto wird hochgeladen …');try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));const a=await assets.upload(b);e.foto=a.id;if(entwurf===e&&!ED.hidden)malEd();hinweis('Foto ist da. Denk ans Speichern.')}catch{hinweis('Dieses Foto liess sich nicht laden. Versuche es als JPG oder PNG.')}}
+
+/* ---------- Los ---------- */
+async function verbinde(){
+ const aktuell=()=>{if(!ED.hidden){const a=document.activeElement?.closest('#ef');if(!a)malEd()}else if($('#losgehts')&&!T.contains(document.activeElement))start();else if($('#losgehts'))start()};
+ const uhr=setTimeout(()=>{if(geladen==='laedt'){geladen='fehler';aktuell()}},10000);
+ try{const c=window.claude;if(!c?.use)throw 0;c.use('assets').then(a=>{assets=a;if(!ED.hidden)aktuell()}).catch(()=>{});
+  db=await c.use('db');if(!db)throw 0;
+  db.doc('einstellungen/spiel').onSnapshot(s=>{if(s.exists&&s.data().titel){titel=s.data().titel;if($('#losgehts'))T.querySelector('h1').textContent=titel}},()=>{});
+  db.collection('stationen').onSnapshot(s=>{clearTimeout(uhr);const erst=geladen!=='ok';const vorher=eigene.length;eigene=s.docs.map(d=>({...structuredClone(d.data()),id:d.id}));geladen='ok';if(erst||vorher!==eigene.length)aktuell()},()=>{clearTimeout(uhr);geladen='fehler';aktuell()})
+ }catch{clearTimeout(uhr);db=null;geladen='fehler';aktuell()}}
+async function boot(d){
+ let l={};try{l=JSON.parse(localStorage.getItem('jr-spiel'))||{}}catch{}
+ namen=d?.namen||l.namen||namen;G=d?.G||l.G||null;entwurf=d?.entwurf||null;
+ addEventListener('resize',mass);new ResizeObserver(raender).observe(T);mass();takt();
+ try{const w=J.welt||await(await fetch('welt.json')).json();alles=new Path2D();for(const o of w){const p=new Path2D();for(const r of o.r){for(let i=0;i<r.length;i+=2)p[i?'lineTo':'moveTo'](mx(r[i])*1000,my(Math.max(-84,Math.min(84,r[i+1])))*1000);p.closePath()}alles.addPath(p);laender.push({n:o.n,p})}}
+ catch{tafel('<h2>Die Karte konnte nicht geladen werden.</h2><p>Prüfe die Verbindung und lade die Seite neu.</p>');return}
+ document.fonts?.ready.then(()=>schmutz=true);
+ if(J.staedte)ladeStaedte(J.staedte);else if(!J.oeffentlich)fetch('staedte.json').then(r=>r.json()).then(ladeStaedte).catch(()=>{});
+ if(J.oeffentlich){const k=location.hash.match(/^#r([\w-]{22})$/);return k?handyStart(k[1]):tafel('<h1>Spiel mit!</h1><p>Scanne den QR-Code auf dem grossen Bildschirm.</p>','gross')}
+ if(J.stationen){eigene=J.stationen;geladen='ok';if(J.url&&window.mqtt)hostStart();start();const b=$('#bearb');b?.remove();return}
+ if(d?.spielt&&G&&!G.ende)spiele();else if(d?.editiert)editor();else start();verbinde()}
+const h=window.claude?.hot;h?.snapshot?.(()=>({G:G?.test?null:G,namen,entwurf,editiert:!ED.hidden,spielt:!!G&&!$('#losgehts')&&ED.hidden}));
+h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script></body></html>
